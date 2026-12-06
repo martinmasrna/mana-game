@@ -1,0 +1,121 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Den, round 4: the mouth</title>
+<link rel="stylesheet" href="../_context/tokens.css">
+<style>
+  html, body { margin: 0; background: var(--screen-bg); color: var(--ink); font-family: var(--font-ui); overflow: hidden; }
+  .rail { position: fixed; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 6px; white-space: nowrap; padding: 0 12px; z-index: 50; background: #17191d; }
+  .rail button { font: 600 14px var(--font-ui); color: #cfc8bb; background: #2a2d33; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .rail button.on { background: #efe6d4; color: #1b1c1f; }
+  .rail .k { opacity: .5; font-weight: 400; margin-right: 4px; }
+  #stage { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; }
+  .abs { position: absolute; }
+  .tile { z-index: 2; background: url(/static/hex/slot.webp) center / 94% 94% no-repeat; filter: brightness(.86) saturate(.85); }
+  .ring::after { content: ''; position: absolute; inset: 0; background: var(--act); z-index: 6;
+    clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 5.5% 28%, 5.5% 72%, 50% 94%, 94.5% 72%, 94.5% 28%, 50% 6%); }
+  .piece { z-index: 3; }
+  .piece .base { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .piece .fig { position: absolute; left: 14%; top: 6%; width: 72%; height: 72%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+  .piece .num { position: absolute; left: 39%; bottom: 3%; width: 22%; height: 18%; object-fit: contain; }
+  .pip { position: relative; width: 14px; height: 16px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #4a4f58; }
+  .pip.full { background: #f2c94c; }
+  svg.lay { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .food { position: absolute; z-index: 7; display: flex; align-items: center; gap: 7px; transform: translate(-50%, -50%); }
+  .food i { width: 22px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 45% 38%, #ffd98a 0, #f59a2e 50%, #b9520c 100%); box-shadow: 0 0 10px rgba(255,140,30,.5); }
+  .food b { font: 600 34px/1 var(--font-num); color: var(--food-num); }
+  .food sup { font: 700 14px var(--font-ui); color: var(--income); align-self: flex-start; margin-top: 2px; }
+  .den { position: absolute; z-index: 2; }
+  .den { filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  .food b { text-shadow: 0 1px 3px rgba(40,20,5,.9), 0 0 8px rgba(40,20,5,.6); }
+  .gem2 { position: absolute; z-index: 7; background: center / contain no-repeat; display: grid; place-items: center; filter: drop-shadow(1px 3px 3px rgba(10,8,4,.6)); }
+  .gem2 span { display: flex; gap: 1px; height: 34%; } .gem2 img { height: 100%; }
+  .inc2 { position: absolute; z-index: 7; font: 700 17px var(--font-ui); color: var(--income); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+  .leader { z-index: 4; }
+  .leader img.f { position: absolute; left: 14%; top: 10%; width: 72%; height: 72%; object-fit: contain; }
+  .leader .c { position: absolute; left: 50%; top: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #f59a2e; }
+</style></head>
+<body>
+<div class="rail" id="rail"></div>
+<div id="stage"></div>
+<script>
+// Round 4, from how the old dens read (classic and hex board): the den is a hole (a mouth invites a piece in), the board's
+// ground runs into it (trails from the base tiles), the food is its own stock (on the mound, not on a plaque), and it is
+// terrain past the board's edge (the hexagon of tiles untouched). Leader, power and mana stay where the game has them.
+const W = 84, H = W * 624 / 540, ROWS = [3, 4, 5, 4, 3];
+const stage = document.getElementById('stage');
+const VW = () => stage.clientWidth, VH = () => stage.clientHeight;
+const CX = () => VW() / 2, TOP = () => (VH() - 4 * H) / 2;
+const at = (c, r) => [CX() + (r - 1 - (ROWS[c - 1] - 1) / 2) * W, TOP() + H / 2 + (5 - c) * .75 * H];
+const UNITS = {
+  '1,2': ['A', 'hungry_2', 2], '2,1': ['A', 'mama_spore', 2], '3,1': ['A', 'double_raid_2', 3], '4,1': ['A', 'hungry_3', 4], '5,1': ['A', 'raider_legend', 5],
+  '5,3': ['B', 'hungry_1', 1], '4,4': ['B', 'duplicating_spore', 3], '3,5': ['B', 'hungry_4', 6],
+};
+const LEGAL = ['1,1', '1,3', '2,2', '3,2', '4,2', '5,2', '2,3'];
+const STATES = [
+  { key: 'neutral', label: 'Neutral', food: { A: [22, 2], B: [9, 1] } },
+  { key: 'target', label: 'Card selected', food: { A: [22, 2], B: [9, 1] }, ring: true },
+  { key: 'endgame', label: 'Endgame', food: { A: [28, 3], B: [2, 0] } },
+  { key: 'empty', label: 'Empty', food: { A: [26, 3], B: [0, 0] } },
+];
+const FIG = { A: 'warlord_legend', B: 'assassin_legend' }, TEAM = { A: '#5f7896', B: '#8a5a4f' };
+const unit = (o, fig, n, x, y) => `<div class="abs piece" style="left:${x - W/2}px;top:${y - H/2}px;width:${W}px;height:${H}px"><img class="base" src="/static/hex/token_${o.toLowerCase()}.webp"><img class="fig" src="/static/hex/fig/${fig}.webp"><img class="num" src="/static/hex/num/${n}.svg"></div>`;
+const pips = (n, x, y) => `<div class="abs" style="left:${x}px;top:${y - 8}px;display:flex;gap:3px;z-index:4">${Array.from({length: 10}, (_, i) => `<div class="pip${i < n ? ' full' : ''}"></div>`).join('')}</div>`;
+
+const MW = 0.26 * W, MH = 0.2 * W;           // the painted mouth's opening, as fractions of the den image below
+const MW_ = 0.84 * W, MH_ = 0.5 * W;        // the lit outline around it
+const DW = 3 * W, DH = 1.4 * W;             // the mound
+const IA = 667 / 1168, FLOOR = .81, MX = .49;   // den.png: aspect, the mouth's floor and centre as fractions of its height and width
+// a side's den: d = +1 below the board (yours), -1 above (theirs); its mouth faces the board, its base tiles' tips run into it
+function den(side, S) {
+  const d = side === 'A' ? 1 : -1, edge = side === 'A' ? TOP() + 4 * H : TOP(), gap = 40;
+  const my = edge + d * gap;                    // the mouth's floor line, the side facing the board
+  const cx = CX(), lit = S.ring && side === 'B';
+  const crownY = my + d * DH;                   // the mound's far edge
+  // the mound: a low dome past the board's edge; the mouth is cut into its side facing the board
+  const r = DW / 2, mcy = my + d * DH / 2;
+  const mound = `M ${cx - r} ${mcy} A ${r} ${DH / 2} 0 0 1 ${cx + r} ${mcy} A ${r} ${DH / 2} 0 0 1 ${cx - r} ${mcy} Z`;
+  // the mouth: an arch opening toward the board
+  const mouth = (g = 0) => { const w = MW + 2 * g, h = MH + g, x = cx - w / 2, y0 = my + d * 3, rr = w / 2;
+    return `M ${x} ${y0} L ${x} ${y0 + d * (h - rr)} A ${rr} ${rr} 0 0 ${d === 1 ? 0 : 1} ${x + w} ${y0 + d * (h - rr)} L ${x + w} ${y0} Z`; };
+  // the trails: from each base tile's far tip into the mouth
+  const c = side === 'A' ? 1 : 5;
+  const trails = [1, 2, 3].map(rr => { const [x] = at(c, rr), ty = edge; const ex = cx + (x - cx) * .28;
+    return `<path d="M ${x} ${ty - d * 4} C ${x} ${ty + d * gap * .55}, ${ex} ${my - d * 18}, ${ex} ${my + d * 4}" fill="none" stroke="#5a4a3b" stroke-width="5" stroke-linecap="round"/>`; }).join('');
+  const IW = DW, IH = DW * IA, ix = cx - IW * MX, iy = d === -1 ? my - FLOOR * IH : my - (1 - FLOOR) * IH;
+  const ring = (() => { const w = MW_, h = MH_, x = cx - w / 2, y0 = my + d * 6, rr = w / 2;
+    return `M ${x} ${y0} L ${x} ${y0 + d * (h - rr)} A ${rr} ${rr} 0 0 ${d === 1 ? 0 : 1} ${x + w} ${y0 + d * (h - rr)} L ${x + w} ${y0} Z`; })();
+  let s = `<svg class="lay" style="z-index:3" width="${VW()}" height="${VH()}">${trails}</svg>`
+    + `<img class="den ${side}" src="den.png" style="left:${ix}px;top:${iy}px;width:${IW}px;height:${IH}px;${d === 1 ? 'transform:scaleY(-1)' : ''}">`
+    + (lit ? `<svg class="lay" style="z-index:6" width="${VW()}" height="${VH()}"><path d="${ring}" fill="none" stroke="#efe6d4" stroke-width="4"/></svg>` : '');
+  // the food: the den's stock on its crown
+  const f = S.food[side];
+  // the food: the den's stock in its team's gem on the crown (the old dens' gem), the income beside it
+  const G = 70, gy = my + d * .56 * IH, digits = String(f[0]).split('').map(n => `<img src="/static/kit2/gemnum/${n}.webp">`).join('');
+  s += `<div class="gem2" style="left:${cx - G / 2}px;top:${gy - G / 2}px;width:${G}px;height:${G}px;background-image:url(/static/kit2/gem_${side.toLowerCase()}.webp)"><span>${digits}</span></div>`
+    + `<div class="inc2" style="left:${cx + G / 2 + 4}px;top:${gy - 12}px">+${f[1]}</div>`;
+  // leader (today the power button) left of the den, mana right, as in the game now
+  const LW = .8 * W, LH = .8 * H, ly = my + d * DH * .5;
+  s += `<div class="abs leader" style="left:${cx - r - 26 - LW}px;top:${ly - LH/2}px;width:${LW}px;height:${LH}px"><img class="base" style="position:absolute;inset:0;width:100%;height:100%" src="/static/hex/token_${side.toLowerCase()}.webp"><img class="f" src="/static/hex/fig/${FIG[side]}.webp"><div class="c"></div></div>`;
+  s += pips(side === 'A' ? 2 : 3, cx + r + 26, ly);
+  return s;
+}
+
+let si = 0;
+function draw() {
+  const S = STATES[si];
+  let h = '';
+  for (let c = 1; c <= 5; c++) for (let r = 1; r <= ROWS[c - 1]; r++) { const [x, y] = at(c, r), k = `${c},${r}`, u = UNITS[k];
+    h += `<div class="abs tile${S.ring && LEGAL.includes(k) ? ' ring' : ''}" style="left:${x - W/2}px;top:${y - H/2}px;width:${W}px;height:${H}px"></div>`;
+    if (u) h += unit(u[0], u[1], u[2], x, y); }
+  h += den('A', S) + den('B', S);
+  stage.innerHTML = h;
+  document.querySelectorAll('#rail button').forEach(b => b.classList.toggle('on', b.dataset.s == si));
+  location.hash = S.key;
+}
+const rail = document.getElementById('rail');
+rail.innerHTML = STATES.map((s, i) => `<button data-s="${i}"><span class="k">${'qwer'[i]}</span>${s.label}</button>`).join('');
+rail.onclick = e => { const b = e.target.closest('button'); if (b) { si = +b.dataset.s; draw(); } };
+addEventListener('keydown', e => { const q = 'qwer'.indexOf(e.key); if (q >= 0) { si = q; draw(); } });
+{ const b = STATES.findIndex(x => x.key === location.hash.slice(1)); if (b >= 0) si = b; }
+addEventListener('resize', draw); draw();
+</script>
+</body></html>

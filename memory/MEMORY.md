@@ -1,0 +1,1 @@
+- [Patch only for changes players feel](patch-only-for-changes-players-feel.md) — corner-case rules (fatigue) ship with no patch and no bullet; the current patch stays on screen

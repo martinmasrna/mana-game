@@ -1,0 +1,12 @@
+/* Extracted from game/animal_kingdom/web/static/mana.css and game.css (2026-11-22). Names are invented here; values are verbatim. */
+:root {
+  --screen-bg: #1f2228;                 /* .game.mana, #stage */
+  --den-bg-in: #2b2e35; --den-bg-out: #16181c;   /* .mden radial gradient */
+  --den-rim: #3a3f48; --den-rim-A: #3d5675; --den-rim-B: #6b3530;
+  --den-target: #f2c94c;                /* .mden.tgt border; also the mana gold */
+  --act: #efe6d4;                       /* the legal-target outline on tiles (game.css --act) */
+  --ink: #f4efe6; --food-num: #f1ece2; --income: #f2c94c;
+  --region-dot: #565c66;                /* .rdot */
+  --font-num: 'Source Serif 4', Georgia, serif;   /* the food count */
+  --font-ui: 'Fira Sans Condensed', sans-serif;
+}

@@ -1,0 +1,50 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Food Lines</title>
+<style>
+  /* One screenshot of the match at a time, at the game's own size when the window is as wide; under it, the switches for the tile's shape and the moment shown. */
+  :root { --bg: #12100e; --panel: #24211e; --line: #3a3530; --fg: #f0e8da; --mute: #a89c8a; --on: #3f7fc4; --on-fg: #f6faff; color-scheme: dark;
+    --ui: 'Fira Sans Condensed', 'Avenir Next Condensed', 'Helvetica Neue', Arial, sans-serif; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.3 var(--ui); }
+  .view { background: #000; }
+  .view img { display: block; width: 100%; max-width: 1512px; height: auto; aspect-ratio: 1512 / 800; margin: 0 auto; }
+  .under { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 20px; max-width: 1512px; margin: 0 auto; box-sizing: border-box; }
+  .rail { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+  .grp { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  button { font: 600 15px/1 var(--ui); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+  button kbd { font: inherit; color: var(--mute); margin-right: 6px; }
+  button[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: var(--on-fg); }
+  button[aria-pressed="true"] kbd { color: #cfe2f7; }
+  button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .what { color: var(--mute); margin: 10px 0 0; }
+  .what b { color: var(--fg); font-weight: 600; }
+</style>
+
+<div class="view"><img id="shot" alt=""></div>
+<div class="under">
+  <div class="rail">
+    <div class="grp" id="dirs"></div>
+    <div class="grp" id="states"></div>
+  </div>
+  <p class="what" id="what"></p>
+</div>
+
+<script>
+  // three ways to draw the lines into the dens, each in the same five positions, and the game as it is
+  const MODES = [['circuit', 'Full circuit, only when connected', 'While you have a way in: your ball to the base tiles your chain starts from, and the far tile into their ball, all in your colour. Nothing at rest.'],
+    ['roots', 'Every connected base tile, always', 'Each base tile a side holds is joined to its ball at all times; the far tile into the den joins when the chain arrives.'],
+    ['end', 'Far end only, two colours', 'One line from the tile where the chain arrives into the den, the raider\'s colour to the den\'s.'],
+    ['today', 'Today', 'The game as it is: four lines to each ball, always on.']];
+  const STATES = [['none', 'No way in'], ['mine', 'Your way in'], ['theirs', 'Their way in'], ['both', 'Both'], ['loose', 'On the far base row, not connected']];
+  let m = 0, st = 1;
+  const $ = id => document.getElementById(id), src = (a, b) => MODES[a][0] === 'today' ? 'today.jpg' : `${MODES[a][0]}-${STATES[b][0]}.jpg`;
+  function draw() {
+    $('dirs').innerHTML = MODES.map(([, label], i) => `<button data-m="${i}" aria-pressed="${i === m}">${label}</button>`).join('');
+    $('states').innerHTML = MODES[m][0] === 'today' ? '' : STATES.map(([, label], i) => `<button data-s="${i}" aria-pressed="${i === st}">${label}</button>`).join('');
+    $('what').textContent = MODES[m][2];
+    $('shot').src = src(m, st); $('shot').alt = `${MODES[m][1]}: ${STATES[st][1]}`;
+    MODES.forEach((_, i) => { new Image().src = src(i, st); }); STATES.forEach((_, i) => { new Image().src = src(m, i); });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) m = +b.dataset.m; if (b.dataset.s) st = +b.dataset.s; draw(); });
+  draw();
+</script>

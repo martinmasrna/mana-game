@@ -1,0 +1,848 @@
+<meta charset="utf-8">
+<title>Rim tool</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* The token drawn live: the rim is one band of painted stone (one colour) whose thickness and number plate are sliders; the animal is its own layer on top and may rise over the rim. Single dark look, as the review pages. */
+:root {
+  --bg: #1b1916; --panel: #26231f; --line: #3a352e; --fg: #ece6da; --muted: #a39b8c; --on: #e9b44c;
+  --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font: 14px/1.4 var(--ui); margin: 0;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+h1 { font: 700 18px var(--ui); margin: 0 0 12px; }
+.top { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+/* the reference sits beside the token at the token's height (the canvas has 80 px of room above the token) */
+.pair { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.ref { height: 416px; width: auto; max-width: 100%; margin-top: 80px; display: block; border-radius: 6px; }
+#big { width: 360px; max-width: 100%; height: auto; display: block; }
+.ctl { flex: 1 1 420px; display: grid; grid-template-columns: auto 220px auto; gap: 10px 14px; align-items: center; min-width: 0; }
+.ctl label { color: var(--muted); }
+.ctl output { font-variant-numeric: tabular-nums; min-width: 4ch; }
+input[type=range] { width: 220px; max-width: 100%; accent-color: var(--on); }
+.row { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { height: 32px; padding: 0 12px; border: 0; background: var(--panel); color: var(--muted); font: 600 13px var(--ui); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--fg); }
+.tb { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: 600 13px var(--ui); cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+.check { display: inline-flex; gap: 8px; align-items: center; color: var(--fg); }
+.vals { grid-column: 1 / -1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hd { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; } .hd h1 { margin: 0; }
+.hint { color: var(--muted); margin: 0 0 12px; }
+.mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 14px; }
+#mat, #edges { flex-wrap: wrap; max-width: 560px; } #mat button, #edges button { border-left: 0; border-right: 1px solid var(--line); }
+.bin { margin-left: 8px; vertical-align: middle; background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 3px 5px; line-height: 0; }
+.bin:hover { color: #e66; border-color: #e66; }
+#digitRows h2 { font: 600 14px var(--ui); margin: 18px 0 6px; } #digitRows h2 span { color: var(--muted); font-weight: 400; }
+#digitRows img { display: block; width: 100%; max-width: 1000px; height: auto; } #digitRows h2 { margin: 10px 0 2px; }
+.fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.fontcard[aria-pressed="true"] { border-color: var(--on); }
+.fontcard { text-align: left; color: var(--fg); cursor: pointer; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.fontcard h2 { font: 600 14px var(--ui); margin: 0 0 6px; } .fontcard h2 span { color: var(--muted); font-weight: 400; }
+.fontcard canvas { display: block; max-width: 100%; height: auto; }
+.cardpair { display: flex; gap: 32px; align-items: flex-end; flex-wrap: wrap; } .cardbig { height: min(70vh, 620px); width: auto; max-width: 100%; display: block; }
+.cardsmall { display: flex; gap: 20px; align-items: flex-end; } .cardsmall canvas { display: block; }
+#rims { grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); max-width: 1180px; }
+.mat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 4px; cursor: pointer; color: var(--fg); font: 600 13px var(--ui); text-align: left; }
+.mat[aria-pressed="true"] { border-color: var(--on); }
+.mat canvas { display: block; max-width: 100%; height: auto; margin-top: 4px; }
+.tune { border-top: 1px solid var(--line); padding: 14px 0; } .tune h2 { font: 700 22px var(--ui); margin: 0 0 8px; } .tune .ctl { max-width: 560px; grid-template-columns: auto 220px 3.5em auto; }
+#tuneD button.isdone { background: #2f6b3a; color: #e8f5e9; } #tuneD button.isdone[aria-pressed="true"] { background: #3d8a4b; }
+.tdone.isdone { background: #2f6b3a; color: #e8f5e9; border-color: #3d8a4b; } .tune h2 .tb { vertical-align: middle; margin-left: 8px; }
+.sreset { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 3px; line-height: 0; justify-self: start; } .sreset:hover { color: var(--fg); }
+.tunerow { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; } .tunerow figure { margin: 0; display: flex; align-items: center; gap: 16px; } .tunerow canvas { order: 0; } .tunerow figcaption { order: 1; color: var(--muted); font: 600 13px var(--ui); display: flex; gap: 8px; align-items: center; }   /* one version per row: the digit, then its controls */ .tunerow .tb { height: 24px; padding: 0 8px; font-size: 12px; }
+.bwrap { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; } #hexBoard { display: block; }
+.fives { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; } .fives figure { margin: 0; } .fives figcaption { color: var(--muted); font: 600 13px var(--ui); margin-bottom: 6px; } .fives canvas { display: block; }
+#digitRow { grid-column: 1 / -1; display: block; margin-top: 8px; max-width: 100%; height: auto; }
+#board { display: block; margin-top: 22px; max-width: 100%; height: auto; }
+</style>
+
+<header class="hd"><h1>Rim tool</h1><span class="seg" id="view" role="group" aria-label="View"><button type="button" data-v="tool">Token</button><button type="button" data-v="fonts">Number</button><button type="button" data-v="digits">0–9</button><button type="button" data-v="five">The 5</button><button type="button" data-v="tune">Digits</button><button type="button" data-v="board">Board</button></span></header>
+<div id="fontView" hidden><p class="hint">Each face as the number on the token, large and at board size. Click one to use it on the Token tab.</p><div class="fonts" id="fonts"></div></div>
+<div id="digitView" hidden><p class="hint">30 soft, chunky faces, 0 to 9 on the drawer, flat. Most balanced first. The Number tab shows each on the token and the board.</p><div id="digitRows"></div></div>
+<div id="fiveView" hidden><p class="hint">Blind: no names, shuffled on every reload. The bowl and the top line are fixed. Set where the arch ends at the top and at the bottom; from the top end the stroke runs straight left until it is above the tail's end, then straight up to the top line.</p>
+<div class="ctl" style="max-width:640px">
+  <label for="fiveTop">Arch top end</label><input id="fiveTop" type="range" min="-170" max="-40" step="1"><output id="fiveTopv"></output>
+  <label for="fiveBot">Arch bottom end</label><input id="fiveBot" type="range" min="110" max="200" step="1"><output id="fiveBotv"></output>
+  <div class="row"><label class="check"><input id="fiveLock" type="checkbox"> Stem follows the bottom end</label></div>
+</div>
+<div class="fives" id="fives"></div></div>
+<div id="boardView" hidden><div class="bwrap"><div class="ctl" style="align-self:start;flex:none;width:380px;grid-template-columns:auto 180px 3em">
+<label>Digit weight</label><input type="range" id="bWt" min="10" max="22" step=".5"><output id="bWtv"></output>
+<label>Blue drawer</label><input type="range" id="bDarkA" min="-100" max="45" step="1"><output id="bDarkAv"></output>
+<label>Red drawer</label><input type="range" id="bDarkB" min="-100" max="45" step="1"><output id="bDarkBv"></output>
+<label>Team colour strength</label><input type="range" id="bSat" min="20" max="100" step="1"><output id="bSatv"></output>
+<label>Team colour darkness</label><input type="range" id="bDim" min="0" max="50" step="1"><output id="bDimv"></output>
+<label>Light edge</label><input type="range" id="bEdge" min="0" max="12" step="1"><output id="bEdgev"></output>
+<label>Edge strength</label><input type="range" id="bEdgeA" min="0" max="100" step="5"><output id="bEdgeAv"></output>
+<label>Ownership</label><span class="seg" id="own" role="group" aria-label="Ownership" style="grid-column:2 / 4;flex-wrap:wrap"><button type="button" data-v="rim">Rim colour</button><button type="button" data-v="drawer">Coloured drawer</button><button type="button" data-v="turn">Facing owner</button><button type="button" data-v="both">Both</button><button type="button" data-v="ground">Tinted window</button><button type="button" data-v="grey">Opponent in grey</button><button type="button" data-v="quiet">Quiet rims + regions</button><button type="button" data-v="nwin">Grey window</button><button type="button" data-v="hue">Own-hue window</button><button type="button" data-v="stand">Standing on the board</button></span></div>
+<canvas id="hexBoard"></canvas></div><p class="hint">Drawer sliders: above 0 darker, below 0 closer to the rim (-100: the rim's colour). 0 is the render. Team colour strength: 100 is today's blue and red, lower is greyer; darkness: 0 is today's, higher is darker.</p></div>
+<div id="tuneView" hidden><p class="hint">Each digit: sliders, the live result, the current version and candidates. "Save as candidate" keeps the sliders' result; "Use" makes a candidate current; the bin removes it.</p><div class="row" style="margin:10px 0"><span class="seg" id="tuneD" role="group" aria-label="Digit"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="6">6</button><button type="button" data-v="7">7</button><button type="button" data-v="8">8</button><button type="button" data-v="9">9</button><button type="button" data-v="p">10+</button></span>
+<label class="check"><input id="tuneAll" type="checkbox"> See all digits</label></div><div id="tuneBox"></div><div id="pairBox" hidden><div class="ctl" style="max-width:560px;grid-template-columns:auto 220px 3.5em auto">
+<label>Width of each digit</label><input type="range" id="pairW" min="28" max="75" step="1"><output id="pairWv"></output><span></span>
+<label>Space between the two digits</label><input type="range" id="pairGap" min="0" max="25" step=".5"><output id="pairGapv"></output><span></span>
+<label>Size (100 = like one digit)</label><input type="range" id="pairH" min="60" max="100" step="1"><output id="pairHv"></output><span></span></div>
+
+<p class="hint">Two-digit numbers. The 5 at the start is a one-digit number, for comparison.</p><canvas id="pairRow"></canvas></div></div>
+<div id="toolView">
+<div class="top">
+  <div class="pair">
+  <canvas id="big" width="720" height="960"></canvas>
+  </div>
+  <div class="ctl">
+    <label for="glyphWt">Digit weight</label><input id="glyphWt" type="range" min="6" max="26" step="1"><output id="glyphWtv"></output>
+    <label for="glyphW">Digit width</label><input id="glyphW" type="range" min="40" max="80" step="1"><output id="glyphWv"></output>
+    <div class="row"><span class="seg" id="seven" role="group" aria-label="The 7"><button type="button" data-v="curved">7 · curved leg</button><button type="button" data-v="straight">7 · straight leg</button><button type="button" data-v="bar">7 · straight, crossed</button></span>
+      <span class="seg" id="glyphSet" role="group" aria-label="Numeral set"><button type="button" data-v="round">Set 1 · round</button><button type="button" data-v="hex">Set 2 · hexagon</button></span></div>
+    <label for="fill">Number fill</label><input id="fill" type="range" min="30" max="85" step="1"><output id="fillv"></output>
+    <div class="row"><span class="seg" id="team" role="group" aria-label="Team">
+      <button type="button" data-v="a">Blue</button><button type="button" data-v="b">Red</button></span>
+      <span class="seg" id="animal" role="group" aria-label="Animal"></span></div>
+    <div class="row"><button class="tb" id="reset" type="button">Reset</button></div>
+    <div class="vals" id="vals"></div>
+    <canvas id="digitRow"></canvas>
+  </div>
+</div>
+<canvas id="board"></canvas>
+</div>
+<div id="matView" hidden><p class="hint">Every material with your current settings, both teams. Click one to use it in the tool.</p><div class="mats" id="mats"></div></div>
+
+<script>
+const GEO = __GEO__;   // today's frame in the token's pixels: W, H, R, rim, plateY, notchY, numY, numH
+const RIMS = [['plain', 'Drawn lines'], ['match', 'Matched to the animals'], ['top', 'Seen from straight above']];   // Martin's shortlist, 2026-11-18
+const FINALS = [['plain|wood_weathered', 'Drawn lines · weathered wood'], ['plain|wood_split', 'Drawn lines · split wood'], ['match|today', "Matched to the animals · today's stone"], ['top|today', "Seen from straight above · today's stone"]];
+const DIGIT_FONTS = [["Titan_One", ""], ["Ultra", ""], ["Bevan", ""], ["Alfa_Slab_One", ""], ["Rammetto_One", ""], ["Bowlby_One", ""], ["Days_One", ""], ["Coiny", ""], ["Ranchers", ""], ["Lilita_One", ""], ["Passion_One", ""], ["Paytone_One", ""], ["Righteous", ""], ["Russo_One", ""], ["Galindo", ""], ["Sanchez", ""], ["Concert_One", ""], ["Chewy", ""], ["Patua_One", ""], ["Rubik", ""], ["Itim", ""], ["Varela_Round", ""], ["Sniglet", ""], ["Grandstander", ""], ["Kurale", ""], ["Fraunces", ""], ["Nunito", ""], ["Original_Surfer", ""], ["Fredoka", ""], ["Baloo_2", ""]];   // flat previews (model/flat_digits.py), most balanced first (2026-11-18)
+const NAMES = { lion: 'Lion', beaver: 'Beaver', elephant: 'Elephant', orca: 'Orca', raccoon: 'Raccoon', hare: 'Hare', cheetah: 'Cheetah' };
+const FIVE_CANDIDATES = [['Martin\'s 5', { fiveTop: -135, fiveBot: 145, fiveLock: false, fiveStemAt: 140 }], ['Candidate 1', { fiveTop: -90, fiveBot: 155, fiveLock: false, fiveStemAt: 145 }], ['3\'s bowl, rising shoulder', { five: 'lp' }], ['The same, stem tilted', { five: 'lpt' }]];   // Martin's picks from the 5 tool, 2026-11-18
+const MATS = __MATS__, ANIMALS = __ANIMALS__, STR = { beaver: 3, elephant: 9, orca: 7, cheetah: 6, lion: 7, raccoon: 4, hare: 4 };
+const { W, H, R } = GEO, CX = W / 2, CY = H / 2, T30 = Math.tan(Math.PI / 6), PAD = 120;   // PAD: room above the token for a head that rises over it
+const DEF = { five: 'tool', fiveTop: -135, fiveBot: 145, fiveLock: false, fiveStemAt: 140,   // Martin's 5 from the tool (2026-11-18)
+  two: 'r', seven: 'bar', glyphSet: 'round', glyphEnd: 'round', glyphWt: 14, glyphW: 58, rim: 80, fill: 50, pairW: 58, pairGap: 12, pairH: 96, darkA: 0, darkB: 0, teamSat: 100, teamDim: 0, edgeW: 0, edgeA: 60,   // Martin's drawer tones (blue -15, red -35) are in the frame render itself since 2026-11-18 (model/build.py); these dials now adjust from there
+  size: 100, lift: 0, shade: 10, notch: 30, dim: 20, socket: false, piece: 'drawerTeam', drawerDark: 15, paintedFrame: '1', scene: true, mitre: false,  over: true,   // Martin's settings of 2026-11-18; today's frame is GEO.rim / GEO.numH
+  ground: 'stone', mat: 'wood_grain', edges: 'strip2', team: 'a', animal: 'lion' };
+const FIXED = { size: 100, lift: 0, shade: 10, notch: 30, dim: 20, socket: false, scene: true, mitre: false, over: true, ground: 'stone', sceneHue: 0, view: 'tool', paintedFrame: '1', rim: 80, piece: 'drawerTeam' };   // the frame is painted whole at rim 80 with its drawer (2026-11-18)   // settled in the tool on 2026-11-18, no longer controls
+let st = { ...DEF }; try { st = { ...DEF, ...JSON.parse(localStorage.getItem('rim22') || '{}') }; } catch (e) {}
+st = { ...st, ...FIXED, glyphEnd: 'round' }; st.frameV = '_m'; st.view = 'tool';   // the frame is the 3D model (model/build.py), rendered per team
+if (!st.teamBaked) { st.teamSat = 100; st.teamDim = 0; st.teamBaked = true; }   // Martin's 50 / 15 are in the render since 2026-11-19 (model/post.py)
+if (!st.drawerBaked) { st.darkA = 0; st.darkB = 0; st.drawerBaked = true; }   // the tones moved into the render: the overlay would count them twice
+if (!st.fill50) { st.fill = 50; st.fill50 = true; }   // the digits a little smaller, room to breathe on the drawer (Martin, 2026-11-18)
+if (!['none', 'drawerTeam'].includes(st.piece)) st.piece = 'drawerTeam'; if (!['plain', 'strip2'].includes(st.edges)) st.edges = 'strip2';
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+const IMG = { mat: {}, fig: {}, dig: [], digDark: [], edge: {}, edge2: {}, scene: {}, piece: {}, frame: {}, rows: {} }, HUE = {};
+function meanHsl(img) {   // the stone's average colour, as [hue, saturation %, lightness %]
+  if (!img) return null; const k = document.createElement('canvas'); k.width = k.height = 16; const x = k.getContext('2d'); x.drawImage(img, 0, 0, 16, 16);
+  const d = x.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+  [r, g, b] = [r, g, b].map(v => v / (d.length / 4) / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dd = mx - mn;
+  let h = 0; if (dd) h = mx === r ? ((g - b) / dd + 6) % 6 : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4;
+  return [h * 60, dd ? dd / (1 - Math.abs(2 * l - 1)) * 100 : 0, l * 100];
+}
+
+// geometry, all in the token's pixels; the number plate scales with the number about the bottom point (today's proportions)
+function evenNum(rim) {   // the number size at which the number's hexagon is even (regular) for this rim: its upper corners on the window's lower edges, its point the token's
+  const ap = W / 2 - rim; return Math.max(40, 2 * (H - CY - 2 * ap / Math.sqrt(3)) / 1.845);
+}
+function geo(s) {
+  const n = evenNum(s.rim),   // always even: the rim alone sets the number's hexagon (Martin, 2026-11-18: "don't even allow me to untick it")
+    numY = H - .96 * n, plateY = numY - .42 * n, notchY = numY - .885 * n;
+  const ap = W / 2 - s.rim, r = ap / Math.cos(Math.PI / 6);   // the window: the hexagon grown inward by the rim's width
+  const tn = Math.tan((s.notch ?? 30) * Math.PI / 180);   // the slope of the number's peak; 30 degrees matches the hexagon's edges
+  return { n, numY, plateY, notchY, ap, r, tn };
+}
+function hexPath(c, r, dy = 0) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + k * Math.PI / 3; c.lineTo(CX + r * Math.cos(a), CY + dy + r * Math.sin(a)); } c.closePath(); }
+function windowPts(g, dy = 0) {   // the window, clockwise: the inner hexagon above the plate's line, with the plate's notch rising in the middle
+  const half = (g.plateY - g.notchY) / g.tn, xL = CX - g.ap, xR = CX + g.ap, yTop = CY - g.r, lowR = CY + g.r / 2, p = [];
+  const L = (x, y) => p.push([x, y + dy]);   // the inner hexagon's sides are vertical at x = CX +- ap between CY -+ r/2
+  L(CX, yTop); L(xR, CY - g.r / 2);
+  const v = vee(g);   // the window's lower edge and the number's diamond meet in a sharp V, no flat between them (Martin, 2026-11-18)
+  if (v) { L(xR, lowR); L(CX + v.dx, v.y); L(CX, g.notchY); L(CX - v.dx, v.y); L(xL, lowR); }
+  else {
+    if (g.plateY <= lowR) L(xR, g.plateY); else { L(xR, lowR); L(CX + (CY + g.r - g.plateY) / T30, g.plateY); }
+    L(Math.min(CX + half, xR), g.plateY); L(CX, g.notchY); L(Math.max(CX - half, xL), g.plateY);
+    if (g.plateY <= lowR) L(xL, g.plateY); else { L(CX - (CY + g.r - g.plateY) / T30, g.plateY); L(xL, lowR); }
+  }
+  L(xL, CY - g.r / 2); return p;
+}
+function vee(g) {   // where the window's lower slanted edge meets the diamond's side, when that lies below the side's turn and the old flat existed
+  const lowR = CY + g.r / 2, dx = (g.ap * T30 + lowR - g.notchY) / (T30 + g.tn), y = g.notchY + dx * g.tn;   // lowR + (ap - dx) T30 = notchY + dx tn
+  return g.plateY > lowR && y > lowR && y >= g.plateY - .5 && dx > 0 && dx < g.ap ? { dx, y } : null;
+}
+function windowPath(c, g, dy = 0, cont = false) { if (!cont) c.beginPath(); windowPts(g, dy).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
+function hexPts(r, dy = 0) { return [...Array(6).keys()].map(k => { const a = -Math.PI / 2 + k * Math.PI / 3; return [CX + r * Math.cos(a), CY + dy + r * Math.sin(a)]; }); }
+// a painted edge strip laid along every side of a clockwise outline, mitred at the corners; side = -1 lays it inward (the outer lip, its
+// ragged edge on the outline), +1 outward from a hole (the drop into the window, its dark edge on the outline)
+const LIGHT = [-.64, -.77];   // light from the upper left at about 130 degrees, measured off the seven paintings' own shading (2026-11-18)
+function shadeAlong(c, pts, side, depth, k, soft) {   // lights each side of a recess by which way its wall faces: the walls under the light bright, the ones above it dark
+  const n = pts.length, nrm = i => { const [a, b] = [pts[i], pts[(i + 1) % n]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [side * (b[1] - a[1]) / L, -side * (b[0] - a[0]) / L]; };
+  const off = i => { const m0 = nrm((i + n - 1) % n), m1 = nrm(i), q = depth / (1 + m0[0] * m1[0] + m0[1] * m1[1]); return [pts[i][0] + (m0[0] + m1[0]) * q, pts[i][1] + (m0[1] + m1[1]) * q]; };
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n], m = nrm(i), f = -(m[0] * LIGHT[0] + m[1] * LIGHT[1]);   // the wall leans toward the window, against m
+    c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...off((i + 1) % n)); c.lineTo(...off(i)); c.closePath();
+    const col = f > 0 ? [255, 255, 255, f * k] : [0, 0, 0, -f * k * 1.3];
+    if (soft) {   // a rounded edge: strongest at the window, fading to nothing across the rim, as soft as the fur's own shading
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, gr = c.createLinearGradient(mx, my, mx + m[0] * depth, my + m[1] * depth);
+      gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${col[3]})`); gr.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`); c.fillStyle = gr;
+    } else c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${col[3]})`;
+    c.fill();
+  }
+}
+function offsetPts(pts, side, d) {   // the outline moved outward (side +1) or inward by d, mitred at the corners
+  const n = pts.length, nrm = i => { const [a, b] = [pts[i], pts[(i + 1) % n]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [side * (b[1] - a[1]) / L, -side * (b[0] - a[0]) / L]; };
+  return pts.map((p, i) => { const m0 = nrm((i + n - 1) % n), m1 = nrm(i), k = d / (1 + m0[0] * m1[0] + m0[1] * m1[1]); return [p[0] + (m0[0] + m1[0]) * k, p[1] + (m0[1] + m1[1]) * k]; });
+}
+function stripAlong(c, img, pts, side, depth, seed) {
+  if (!img) return; const n = pts.length, nrm = i => { const [a, b] = [pts[i], pts[(i + 1) % n]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [side * (b[1] - a[1]) / L, -side * (b[0] - a[0]) / L]; };
+  const off = i => { const m0 = nrm((i + n - 1) % n), m1 = nrm(i), k = depth / (1 + m0[0] * m1[0] + m0[1] * m1[1]); return [pts[i][0] + (m0[0] + m1[0]) * k, pts[i][1] + (m0[1] + m1[1]) * k]; };
+  const sc = .74;   // sheet px to token px, the same scale as the rim's stone
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1) continue;
+    const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], m = nrm(i), oa = off(i), ob = off((i + 1) % n);
+    c.save(); c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...ob); c.lineTo(...oa); c.closePath(); c.clip();
+    const ext = depth * 2, sw = Math.min(img.width - 1, (L + 2 * ext) / sc), sx = ((seed * 131 + i * 173) % Math.max(1, img.width - sw));
+    if (side < 0) { c.transform(u[0], u[1], m[0], m[1], a[0], a[1]); c.drawImage(img, sx, 0, sw, img.height, -ext, 0, L + 2 * ext, depth); }
+    else { c.transform(u[0], u[1], -m[0], -m[1], a[0], a[1]); c.drawImage(img, sx, 0, sw, img.height, -ext, -depth, L + 2 * ext, depth); }
+    c.restore();
+  }
+}
+function abovePlate(c, g, dy = 0) {   // everything above the plate's line and notch: where the animal may be when it rises over the rim
+  const v = vee(g), half = v ? v.dx : (g.plateY - g.notchY) / g.tn, py = v ? v.y : g.plateY;
+  c.beginPath(); c.moveTo(-W, dy - PAD - H); c.lineTo(2 * W, dy - PAD - H); c.lineTo(2 * W, dy + py); c.lineTo(CX + half, dy + py);
+  c.lineTo(CX, dy + g.notchY); c.lineTo(CX - half, dy + py); c.lineTo(-W, dy + py); c.closePath();
+}
+
+function notBelow(c, g, dy = 0) {   // where an animal over the rim may go: above the window's two bottom edges, extended outward, so it spills over the top and sides, never the bottom
+  const xL = CX - g.ap, xR = CX + g.ap, yC = dy + CY + g.r / 2, yB = dy + CY + g.r, far = 1.5 * W, rise = (far - g.ap) * T30;
+  c.beginPath(); c.moveTo(CX - far, dy - PAD - H); c.lineTo(CX + far, dy - PAD - H); c.lineTo(CX + far, yC - rise);
+  c.lineTo(xR, yC); c.lineTo(CX, yB); c.lineTo(xL, yC); c.lineTo(CX - far, yC - rise); c.closePath();
+}
+
+const EDGE = new WeakMap();
+function edged(img, w, a) {   // a test of a light edge around the figure (Martin, 2026-11-19): the silhouette grown by w px in a warm light, behind the figure; the real one would be painted in
+  if (!img || !w || !a) return img;
+  let m = EDGE.get(img); if (!m) { m = new Map(); EDGE.set(img, m); }
+  const k = w + '|' + a; if (m.has(k)) return m.get(k); if (m.size > 6) m.clear();
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, p = Math.ceil(w * 2);
+  const sil = document.createElement('canvas'); sil.width = iw; sil.height = ih; const sx = sil.getContext('2d');
+  sx.drawImage(img, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = `rgba(255,244,222,${a / 100})`; sx.fillRect(0, 0, iw, ih);
+  const cv = document.createElement('canvas'); cv.width = iw; cv.height = ih; const x = cv.getContext('2d');
+  for (let i = 0; i < 16; i++) { const t = i / 16 * 2 * Math.PI; x.drawImage(sil, Math.cos(t) * p, Math.sin(t) * p); }
+  x.globalCompositeOperation = 'source-over'; x.drawImage(img, 0, 0); m.set(k, cv); return cv;
+}
+const HUEC = new WeakMap();
+function figHue(img) {   // the figure's main colour: the mean of its opaque pixels, pulled toward the mid tones
+  if (HUEC.has(img)) return HUEC.get(img);
+  const cv = document.createElement('canvas'); cv.width = 48; cv.height = 48; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, 48, 48);
+  const p = x.getImageData(0, 0, 48, 48).data; let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) { r += p[i]; g += p[i + 1]; b += p[i + 2]; n++; }
+  const v = n ? [r / n, g / n, b / n] : [120, 110, 100]; HUEC.set(img, v); return v;
+}
+const TINT = new WeakMap();
+function tinted(img, s) {   // the team colour's strength and darkness, applied to the rendered frame and the rim's wood (Martin's sliders, 2026-11-19); 100 and 0 are the render
+  const sat = (s.teamSat ?? 100) / 100, dim = (s.teamDim ?? 0) / 100;
+  if (!img || (sat === 1 && dim === 0)) return img;
+  let m = TINT.get(img); if (!m) { m = new Map(); TINT.set(img, m); }
+  const k = sat + '|' + dim; if (m.has(k)) return m.get(k); if (m.size > 6) m.clear();
+  const cv = document.createElement('canvas'); cv.width = img.naturalWidth || img.width; cv.height = img.naturalHeight || img.height;
+  const x = cv.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const L = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2]; for (let j = 0; j < 3; j++) p[i + j] = (L + (p[i + j] - L) * sat) * (1 - dim); }
+  x.putImageData(d, 0, 0); m.set(k, cv); return cv;
+}
+function token(c, s, animal, team, ox, oy, seed) {   // one token with its top-left at (ox, oy) in c's token-pixel space
+  const OWN = s.own && !['rim', 'nwin', 'hue'].includes(s.own), sT = s.own === 'quiet' ? { ...s, teamSat: 22 } : OWN ? { ...s, teamSat: 0 } : s;
+  if (s.own === 'grey' && team === 'b') s = { ...s, figGrey: true };   // the opponent's animals in greyscale, yours in colour, every rim grey (trial, Martin 2026-11-19)   // a neutral grey rim when ownership is carried by something else (Martin, 2026-11-19)
+  const g = geo(s), stone = tinted((IMG.mat[s.mat] || IMG.mat.today || {})[team], sT), dy = oy;
+  c.save(); c.translate(ox, 0);
+  const pf = s.paintedFrame && IMG.frame[s.frameV || '1'] && IMG.frame[s.frameV || '1'][team], E = pf ? 'none' : (s.edges || 'painted'), painted = ['painted', 'lit', 'deep'].includes(E) && IMG.edge.inner;   // painted edges: only the drop into the window; the outline stays clean so touching tokens read as one surface, not cracks
+  // the rim: one band of painted stone over the whole hexagon (the window is painted over it)
+  c.save(); hexPath(c, R, dy); c.clip();
+  if (stone) { const sw = 760, sh = 760, sx = -((seed * 97) % 200), sy = -((seed * 61) % 120); c.drawImage(stone, sx, dy + sy, sw, sh); }
+  if (stone && s.mitre) {   // the rim made of pieces, as a wooden frame is: each side its own piece with the grain along it, mitred at the corners;
+    // the two lower sides are one bottom piece with level grain, so no joint runs through the number
+    const V = hexPts(R + 2, dy), C = [CX, CY + dy], pieces = [[0], [1], [5], [4], [2, 3]];
+    for (const ks of pieces) {
+      const poly = ks.length === 1 ? [C, V[ks[0]], V[(ks[0] + 1) % 6]] : [C, V[2], V[3], V[4]];
+      const a = V[ks[0]], b = V[(ks[0] + 1) % 6], ang = ks.length === 1 ? Math.atan2(b[1] - a[1], b[0] - a[0]) : 0;
+      const mx = ks.length === 1 ? (a[0] + b[0]) / 2 : CX, my = ks.length === 1 ? (a[1] + b[1]) / 2 : dy + H - 60;
+      c.save(); c.beginPath(); poly.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
+      c.translate(mx, my); c.rotate(ang); const o = ((seed * 53 + ks[0] * 131) % 300); c.drawImage(stone, -380 - o, -380 + (o % 90), 760, 760); c.restore();
+    }
+    // no drawn joint lines: good joinery hides its seams, only the grain turning shows the corner (Martin, 2026-11-18)
+  }
+  // the window's ground
+  c.save(); windowPath(c, g, dy); c.clip();
+  if (s.ground === 'dark') {   // the rim's own hue, deep: dark blue on blue, dark red on red, a little lighter behind the figure
+    const [h, sat, l] = HUE[team] || [0, 50, 40];
+    const gr = c.createRadialGradient(CX, dy + CY - g.r * .15, 0, CX, dy + CY, g.r * 1.05);
+    gr.addColorStop(0, `hsl(${h} ${Math.min(80, sat + 5)}% ${Math.max(16, l - 14)}%)`); gr.addColorStop(1, `hsl(${h} ${Math.min(80, sat + 5)}% ${Math.max(8, l - 26)}%)`);
+    c.fillStyle = gr; c.fillRect(0, dy, W, H); if (stone) { c.globalAlpha = .12; c.drawImage(stone, -40, dy - 40, 760, 760); c.globalAlpha = 1; } }
+  else if (s.ground === 'glow') {   // as Toy Battle's pieces: the rim's own hue, lighter and more saturated, brightest behind the figure (red leans orange, blue leans cyan)
+    const [h, sat, l] = HUE[team] || [0, 50, 40], hc = h + (team === 'b' ? 22 : -12);
+    const gr = c.createRadialGradient(CX, dy + CY - g.r * .15, 0, CX, dy + CY, g.r * 1.05);
+    gr.addColorStop(0, `hsl(${hc} ${Math.min(95, sat + 25)}% ${Math.min(74, l + 30)}%)`); gr.addColorStop(1, `hsl(${(h + hc) / 2} ${Math.min(90, sat + 10)}% ${l + 10}%)`);
+    c.fillStyle = gr; c.fillRect(0, dy, W, H);
+    if (stone) { c.globalAlpha = .14; c.globalCompositeOperation = 'multiply'; c.drawImage(stone, -40, dy - 40, 760, 760); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; } }
+  else if (s.ground === 'tint') { c.fillStyle = 'rgba(255,255,255,.38)'; c.fillRect(0, dy, W, H); }
+  else { c.fillStyle = `rgba(0,0,0,${s.shade / 100})`;   // the rim's own stone showing through, darkened by the shade slider
+    c.fillRect(0, dy, W, H);
+    if (s.own === 'nwin' && stone) { c.drawImage(tinted(stone, { teamSat: 0, teamDim: (s.winDim ?? 0) }), -((seed * 97) % 200), dy - ((seed * 61) % 120), 760, 760); }   // the rim keeps the team colour, the window behind the animal is the same wood in grey (trial, 2026-11-19)
+    if (s.own === 'hue' && IMG.fig[animal]) {   // a stand-in for each creature's own painted background: its main colour, softer and darker, light behind its head (test, 2026-11-19)
+      const [r0, g0, b0] = figHue(IMG.fig[animal]), gr = c.createRadialGradient(CX, dy + CY - g.r * .25, 0, CX, dy + CY, g.r * 1.1);
+      gr.addColorStop(0, `rgb(${r0 * .78 | 0},${g0 * .78 | 0},${b0 * .78 | 0})`); gr.addColorStop(1, `rgb(${r0 * .42 | 0},${g0 * .42 | 0},${b0 * .42 | 0})`); c.fillStyle = gr; c.fillRect(0, dy, W, H); }
+    if (s.own === 'ground') { c.fillStyle = team === 'a' ? `rgba(40,80,150,${(s.groundTint ?? 45) / 100})` : `rgba(150,45,35,${(s.groundTint ?? 45) / 100})`; c.fillRect(0, dy, W, H); } }   // ownership in the window behind the animal, the rim neutral (trial, 2026-11-19)
+  const scene = s.scene && IMG.scene[animal] && (s.figGrey ? tinted(IMG.scene[animal], { teamSat: 0 }) : IMG.scene[animal]);
+  if (scene) {   // the painted window, animal and its world in one picture (Codex's full-size lion), fitted to this window
+    const v = vee(g), y0 = CY - g.r, y1 = v ? v.y : g.plateY; if (s.sceneHue) c.filter = `hue-rotate(${s.sceneHue}deg)`; c.drawImage(scene, CX - g.ap, dy + y0, 2 * g.ap, y1 - y0); c.filter = 'none';
+  } else if (!s.over) drawAnimal(c, g, s, animal, dy);
+  // the rim's inner edge throws a soft shadow into the window
+  { const sh = { none: [0, 0, 0], strip2: [0, 0, 0], flat: [0, 0, 0], match: [.3, 16, 5], top: [.3, 4, 0],   // toned down (Martin, 2026-11-18)
+    cut: [.45, 8, 3], plain: [.55, 14, 4], bevel: [.45, 10, 4], painted: [.4, 10, 4], lit: [.4, 10, 4], deep: [.6, 18, 7] }[E] || [.4, 10, 4];
+    c.shadowColor = `rgba(0,0,0,${sh[0]})`; c.shadowBlur = sh[1]; c.shadowOffsetY = sh[2];
+    if (E === 'top') { c.shadowOffsetX = -LIGHT[0] * 5; c.shadowOffsetY = -LIGHT[1] * 5; } }   // straight walls seen from above: only the shadow the rim throws in, away from the light
+  c.beginPath(); c.rect(-W, dy - H, 3 * W, 3 * H); windowPath(c, g, dy, true); c.fillStyle = '#000'; c.fill('evenodd');
+  c.restore();
+  c.restore();
+  if (pf) c.drawImage(tinted(pf, sT), 0, dy, W, H);   // the frame and its drawer painted whole at the settled geometry (Codex, 2026-11-18)
+  const wp = windowPts(g, dy);
+  if (E === 'strip2' && IMG.edge2.inner) stripAlong(c, IMG.edge2.inner[team], wp, 1, s.rim * .45, seed);   // the painted drop into the window, the same strip on every side, lit from above
+  if (painted) {   // the painted drop into the window, as deep as the rim allows; 'lit' and 'deep' light each side by which way it faces
+    const depth = Math.min(71, s.rim * .55) * (E === 'deep' ? 1.5 : 1);
+    stripAlong(c, IMG.edge.inner[team], wp, 1, depth, seed);
+    if (E !== 'painted') shadeAlong(c, wp, 1, depth * .7, E === 'deep' ? .32 : .22);
+  }
+  if (E === 'bevel') shadeAlong(c, wp, 1, Math.min(16, s.rim * .25), .3);
+  if (E === 'match') shadeAlong(c, wp, 1, s.rim * .45, .16, true);   // a narrow lit bevel drawn by the page
+  if (E === 'cut') { windowPath(c, g, dy); c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,.35)'; c.stroke(); }
+  if (E !== 'plain') { hexPath(c, R - .75, dy); c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,.30)'; c.stroke(); }   // only a fine seam where two tokens meet
+  else {   // the rim's outer edge: a light lip and a dark line, drawn by the page
+    hexPath(c, R - 3, dy); c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.16)'; c.stroke();
+    hexPath(c, R - .5, dy); c.lineWidth = 2; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke();
+    { const wpts = windowPts(g, dy), n = wpts.length, k = wpts.findIndex(q => Math.abs(q[0] - CX) < .01 && Math.abs(q[1] - (dy + g.notchY)) < .01);
+      c.beginPath();
+      if (s.piece === 'drawerTeam' && k >= 0) { for (let i = 1; i < n; i++) { const q = wpts[(k + i) % n]; i === 1 ? c.moveTo(...q) : c.lineTo(...q); } }   // the window's light lip, but not along the drawer: there the seam is the edge
+      else { wpts.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); }
+      c.lineWidth = 2.5; c.strokeStyle = 'rgba(255,255,255,.10)'; c.stroke(); }
+  }
+  const v = vee(g), PIECE = pf ? null : { drawerEbony: 'light', drawerTeam: 'light' }[s.piece];
+  if (PIECE && v) {   // the number on a drawer front at the bottom point: it pulls down to slide the card's text out (Martin, 2026-11-18)
+    const yAt = x => dy + H - Math.abs(x - CX) * T30;
+    const pts = [[CX, dy + g.notchY], [CX + v.dx, dy + v.y], [CX + v.dx, yAt(CX + v.dx)], [CX, dy + H], [CX - v.dx, yAt(CX - v.dx)], [CX - v.dx, dy + v.y]];
+    const path = () => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
+    const img = s.piece === 'drawerEbony' ? IMG.piece.ebony : stone;
+    c.save(); path(); c.clip();
+    if (img) { c.translate(CX, dy + (g.notchY + H) / 2); c.rotate(Math.PI / 2); c.drawImage(img, -380 - (seed * 41) % 120, -380, 760, 760); c.setTransform(c.getTransform()); }   // its grain runs down, the way it pulls
+    c.restore(); c.save(); path(); c.clip();
+    if (s.piece === 'drawerTeam') { c.fillStyle = `rgba(0,0,0,${(s.drawerDark ?? 22) / 100})`; c.fillRect(0, dy, W, H); }   // the same wood, stained darker: distinct, never foreign
+    c.restore();
+    // one even hairline seam on the four sides where it meets the rim (its two lower sides are the token's own outline)
+    if (E === 'strip2' && IMG.edge2.joint) {   // the painted joint along its four sides that meet the rim, rim wood above, drawer below
+      const jh = 12, jimg = IMG.edge2.joint[team];
+      for (const [a, b] of [[pts[0], pts[1]], [pts[1], pts[2]], [pts[4], pts[5]], [pts[5], pts[0]]]) {
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], nO = [u[1], -u[0]];
+        c.save(); c.transform(u[0], u[1], -nO[0], -nO[1], a[0], a[1]); const sw = Math.min(jimg.width - 1, L / .74), sx = (seed * 97 + a[0] * 3) % Math.max(1, jimg.width - sw);
+        c.drawImage(jimg, sx, 0, sw, jimg.height, 0, -jh / 2, L, jh); c.restore();
+      }
+    } else {
+      c.beginPath(); c.moveTo(...pts[2]); c.lineTo(...pts[1]); c.lineTo(...pts[0]); c.lineTo(...pts[5]); c.lineTo(...pts[4]);
+      c.lineWidth = 1.6; c.strokeStyle = 'rgba(0,0,0,.6)'; c.stroke();
+    }
+  }
+  if (s.socket && v) {   // the hexagon the number sits on, darker: the peak, the V points, straight down to the token's own bottom edges, the bottom point; a tone in the same stone, no recess
+    const yAt = x => dy + H - Math.abs(x - CX) * T30, pts = [[CX, dy + g.notchY], [CX + v.dx, dy + v.y], [CX + v.dx, yAt(CX + v.dx)], [CX, dy + H], [CX - v.dx, yAt(CX - v.dx)], [CX - v.dx, dy + v.y]];
+    c.save(); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip(); c.fillStyle = `rgba(0,0,0,${s.dim / 100})`; c.fillRect(0, dy, W, H); c.restore();
+  }
+  if (s.over && !scene) drawAnimal(c, g, s, animal, dy, true);
+  if (s.custom !== false) {   // our own numerals on the drawer
+    const hexH = H - g.notchY, v2 = vee(g), dk = (s.own === 'drawer' || s.own === 'both') ? -100 : (team === 'a' ? s.darkA : s.darkB) ?? s.drawerExtra;
+    if (v2 && dk) {   // the drawer stained darker than the render, over it (trial, Martin 2026-11-18: are the numbers lost?)
+      const yA = x => dy + H - Math.abs(x - CX) * T30, q = [[CX, dy + g.notchY], [CX + v2.dx, dy + v2.y], [CX + v2.dx, yA(CX + v2.dx)], [CX, dy + H], [CX - v2.dx, yA(CX - v2.dx)], [CX - v2.dx, dy + v2.y]];
+      c.save(); c.beginPath(); q.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = dk > 0 ? `rgba(0,0,0,${dk / 100})` : `rgba(${(s.own === 'drawer' || s.own === 'both') ? (team === 'a' ? '58,104,178' : '178,62,48') : team === 'a' ? '69,99,140' : '134,60,51'},${-dk / 100})`; c.fill(); c.restore(); }   // below 0: toward the rim's own colour (measured off the render), the drawer closer to the rim   // each team's drawers on their own dial (Martin, 2026-11-18)
+    drawNumeral(c, s.num ?? STR[animal] ?? 5, CX, dy + H - hexH / 2, s.fill / 100 * hexH, s, '#ece3cd', v2 ? v2.dx * 2 * .92 : 1e9);
+    c.restore(); return;
+  }
+  const row = s.digitFont && IMG.rows[s.digitFont] && IMG.rows[s.digitFont][team], vv = vee(g);
+  if (row && vv) {   // the carved and filled digit: its drawer cut from the rendered row (model/digits.py), laid over the frame's drawer
+    const n = STR[animal] ?? 5, STEP = 200, hexH = H - g.notchY, sx = (STEP / 2 - vv.dx + n * STEP) * 2;
+    const yAt = x => dy + H - Math.abs(x - CX) * T30, pts = [[CX, dy + g.notchY], [CX + vv.dx, dy + vv.y], [CX + vv.dx, yAt(CX + vv.dx)], [CX, dy + H], [CX - vv.dx, yAt(CX - vv.dx)], [CX - vv.dx, dy + vv.y]];
+    c.save(); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
+    c.drawImage(row, sx, 20, vv.dx * 4, hexH * 2, CX - vv.dx, dy + g.notchY, vv.dx * 2, hexH); c.restore(); c.restore(); return;
+  }
+  // the strength, chalked on the plate
+  const d = String(STR[animal] ?? 5).split('').map(x => IMG.dig[+x]).filter(Boolean);
+  if (d.length && IMG.ink) {   // the digit fills its hexagon: its ink is 'fill' % of the hexagon's height, centred in it, whatever the font
+    const hexH = (H - g.notchY), k = s.fill / 100 * hexH / (IMG.ink.y1 - IMG.ink.y0), yc = dy + H - (H - g.notchY) / 2, top = yc - (IMG.ink.y0 + IMG.ink.y1) / 2 * k;
+    const gap = -.05 * (IMG.ink.y1 - IMG.ink.y0) * k, w = d.reduce((a, i) => a + i.width * k, 0) + gap * (d.length - 1); let x = CX - w / 2;
+    const dk = PIECE === 'dark';
+    for (const i of d) { c.drawImage(dk ? IMG.digDark[IMG.dig.indexOf(i)] : i, x, top, i.width * k, i.height * k); x += i.width * k + gap; } }
+  c.restore();
+}
+function drawAnimal(c, g, s, animal, dy, over) {
+  const f0 = s.figGrey ? tinted(IMG.fig[animal], { teamSat: 0 }) : IMG.fig[animal]; if (!f0) return; const f = edged(f0, s.edgeW || 0, s.edgeA ?? 60);
+  const winW = 2 * g.ap, winH = g.plateY - (CY - g.r);   // fit: 92% of the window's width or its height, the body running behind the plate
+  const k = Math.min(.92 * winW / f.width, 1.0 * winH / f.height) * s.size / 100, w = f.width * k, h = f.height * k;
+  const x = CX - w / 2, y = dy + g.plateY + .06 * h - h - s.lift;
+  c.save(); abovePlate(c, g, dy); c.clip(); if (over) { notBelow(c, g, dy); c.clip(); }
+  if (s.edges === 'match' || s.edges === 'top') { c.shadowColor = 'rgba(0,0,0,.38)'; c.shadowBlur = 16; c.shadowOffsetX = -LIGHT[0] * 9; c.shadowOffsetY = -LIGHT[1] * 9; }   // its shadow falls away from the same light as the rim's
+  else if (over) { c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 12; c.shadowOffsetY = 5; }
+  c.drawImage(f, x, y, w, h); c.restore();
+}
+
+const big = document.getElementById('big'), board = document.getElementById('board');
+
+// our own numerals, drawn for the hexagon (Martin, 2026-11-18: "you would just sit down and create 0-9 digits that look good inside the hexagon"):
+// each digit is a centre line in a box of height 1 and width w, stroked with one even weight and round ends. The box is inset by half the
+// stroke so the ink fills it exactly. Round where a curve can be round (the 3's two bowls, the 8's two circles, the 0 a stadium).
+function glyphPath(c, d, w, sw) {
+  const h = 1, i = sw / 2, L = i, R = w - i, T = i, B = h - i, X = w / 2, W = R - L, H2 = B - T;
+  const ell = (cx, cy, rx, ry, a0, a1, ccw) => c.ellipse(cx, cy, Math.max(rx, .001), Math.max(ry, .001), 0, a0, a1, ccw);
+  const D = Math.PI / 180, pt = (cx, cy, rx, ry, a) => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+  c.beginPath();
+  switch (d) {
+    case 0: { const r = W / 2; c.moveTo(L, T + r); ell(X, T + r, r, r, Math.PI, 0); c.lineTo(R, B - r); ell(X, B - r, r, r, 0, Math.PI); c.closePath(); break; }
+    case 1: { c.moveTo(X - W * .54, T + H2 * .32); c.lineTo(X + W * .14, T); c.lineTo(X + W * .14, B); break; }   // no foot, the family of the open 4 and the 7 (Martin, 2026-11-18)
+    case 2: { const v = glyphPath.two || 'a', rx = W / 2, ry = v === 'a' ? W / 2 : H2 * .34, cy = T + ry, a0 = { a: 200, b: 200, c: 195, d: 180 }[v] * D;
+      // variants for Martin to compare (2026-11-18): a today's round bowl; b a flatter bowl; c flatter, its spine curving into the base; d flatter, a shorter hook
+      let a1 = 380 * D;
+      for (let a = 360 * D; a < 450 * D; a += .25 * D) { const px = X + rx * Math.cos(a), py = cy + ry * Math.sin(a), tx = -rx * Math.sin(a), ty = ry * Math.cos(a);
+        if (tx * (B - py) - ty * (L - px) <= 0) { a1 = a; break; } }   // the curve ends where its tangent runs through the bottom-left corner, so it flows into the diagonal
+      if (v === 'q') {   // P's taller bowl, but leaving it as high as N did, so the diagonal keeps N's length: the bowl's right side is cut short and the
+        // stroke bends smoothly into the diagonal (a short curve whose ends match the bowl's direction and the diagonal's)
+        const rx2 = W / 2, ry2 = H2 * .30, cy2 = T + ry2, s0 = 195 * D, ryN = H2 * .24, cyN = T + ryN;
+        let aN = 380 * D; for (let a = 360 * D; a < 450 * D; a += .25 * D) { const px = X + rx2 * Math.cos(a), py = cyN + ryN * Math.sin(a), tx = -rx2 * Math.sin(a), ty = ryN * Math.cos(a); if (tx * (B - py) - ty * (L - px) <= 0) { aN = a; break; } }
+        const hand = [X + rx2 * Math.cos(aN), cyN + ryN * Math.sin(aN)];   // where N left its bowl
+        const ae = 360 * D + Math.asin(Math.min(1, Math.max(-1, (hand[1] - cy2) / ry2))) * 0;   // the taller bowl runs to its rightmost point
+        ell(X, cy2, rx2, ry2, s0, 360 * D); const e0 = [X + rx2, cy2];
+        const dir = [L - hand[0], B - hand[1]], dl = Math.hypot(...dir), u = [dir[0] / dl, dir[1] / dl];
+        const ctrl = [e0[0], e0[1] + (hand[1] - e0[1]) * .9];
+        c.quadraticCurveTo(...ctrl, hand[0] + u[0] * H2 * .06, hand[1] + u[1] * H2 * .06); c.lineTo(L, B); c.lineTo(R, B); break; }
+      if (v === 'm' || v === 'n' || v === 'o' || v === 'p' || v === 'r' || v === 's') {   // r, s: N exactly, only the hook reaching further down on the left   // after Martin's reference 2: a smaller bowl in the top ~40%, a short hook ending above the left middle, a long straight diagonal, the full base
+        const rx2 = W / 2, ry2 = H2 * { m: .21, n: .24, o: .27, p: .30, r: .24, s: .24 }[v], cy2 = T + ry2, s0 = ({ m: 205, r: 180, s: 168 }[v] || 195) * D;
+        let a1 = 380 * D;
+        for (let a = 360 * D; a < 450 * D; a += .25 * D) { const px = X + rx2 * Math.cos(a), py = cy2 + ry2 * Math.sin(a), tx = -rx2 * Math.sin(a), ty = ry2 * Math.cos(a);
+          if (tx * (B - py) - ty * (L - px) <= 0) { a1 = a; break; } }
+        ell(X, cy2, rx2, ry2, s0, a1); c.lineTo(L, B); c.lineTo(R, B); break; }
+      if (v === 'k' || v === 'l') {   // J's spine; the bowl narrower than the base and set a touch right, so the base reaches out under it (k: also the spine landing a little in from the left, leaving a foot)
+        const r = W * .45, bx = X + W * .05, cy2 = T + r * 1.05, s0 = 162 * D, e1 = 20 * D + 2 * Math.PI, land = v === 'k' ? L + W * .1 : L;
+        const p1 = [bx + r * Math.cos(e1), cy2 + r * 1.05 * Math.sin(e1)], tg0 = [-r * Math.sin(e1), r * 1.05 * Math.cos(e1)], tl = Math.hypot(...tg0), tg = [tg0[0] / tl, tg0[1] / tl];
+        const k = (T + H2 * .42 - p1[1]) / tg[1], q = [p1[0] + tg[0] * k, p1[1] + tg[1] * k];
+        ell(bx, cy2, r, r * 1.05, s0, e1); c.quadraticCurveTo(...q, land, B); c.moveTo(L, B); c.lineTo(R, B); break; }
+      if (v === 'g' || v === 'h' || v === 'i' || v === 'j') {   // the hook reaching further DOWN on the left (angles under 180 degrees go below the middle in canvas), the right handing over to the spine sooner
+        const r = W / 2, cy2 = T + r, s0 = 162 * D, e1 = (v === 'h' ? 5 : 20) * D + 2 * Math.PI, p1 = [X + r * Math.cos(e1), cy2 + r * Math.sin(e1)], tg = [-Math.sin(e1), Math.cos(e1)];
+        const k = (T + H2 * ({ i: .5, j: .42 }[v] || .62) - p1[1]) / tg[1],   // i, j: the spine straighter once it leaves the curve
+        q = [p1[0] + tg[0] * k, p1[1] + tg[1] * k];
+        ell(X, cy2, r, r, s0, e1); c.quadraticCurveTo(...q, L, B); c.lineTo(R, B); break; }
+      if (v === 'e' || v === 'f') {   // Martin 2026-11-18: the bowl reaches further down on the left, and leaves for the diagonal sooner on the right, the spine flowing on
+        const r = W / 2, cy2 = T + r, s0 = 218 * D, e1 = (v === 'e' ? 345 : 330) * D, p1 = [X + r * Math.cos(e1), cy2 + r * Math.sin(e1)], tg = [-Math.sin(e1), Math.cos(e1)];
+        const k = (T + H2 * .6 - p1[1]) / tg[1], q = [p1[0] + tg[0] * k, p1[1] + tg[1] * k];
+        ell(X, cy2, r, r, s0, e1); c.quadraticCurveTo(...q, L, B); c.lineTo(R, B); break; }
+      if (v === 'c') { a1 = 25 * D + 360 * D; ell(X, cy, rx, ry, a0, a1); const p1 = [X + rx * Math.cos(a1), cy + ry * Math.sin(a1)]; c.quadraticCurveTo(X - W * .05, T + H2 * .78, L, B); c.lineTo(R, B); break; }
+      ell(X, cy, rx, ry, a0, a1); c.lineTo(L, B); c.lineTo(R, B); break; }
+    case 3: { const rt = H2 * .24, rb = H2 * .26, mid = T + 2 * rt, tongue = X - W * .02, ae = 72 * D;   // the bowls stop short of the middle, so the waist is short (Martin, 2026-11-18)
+      ell(X, T + rt, W / 2, rt, 205 * D, ae); c.lineTo(tongue, mid);
+      c.moveTo(tongue, mid); c.lineTo(...pt(X, B - rb, W / 2, rb, -ae)); ell(X, B - rb, W / 2, rb, -ae, 155 * D); break; }
+    case 4: { const yb = T + H2 * .64, xl = L - W * .1, xr = R + W * .1, xv = xl + (xr - xl) * .72, x0 = xl + (xr - xl) * .42;   // the open 4, as Martin writes it: the diagonal and the stem don't meet; wider than the box, it needs the room
+      c.moveTo(x0, T); c.lineTo(xl, yb); c.lineTo(xr, yb); c.moveTo(xv, T + H2 * .42); c.lineTo(xv, B); break; }
+    case 5: { if (glyphPath.five === 'lp' || glyphPath.five === 'lpt') {   // after Letterpunch's notes (2026-11-18): the 3's lower bowl, its tail curling a little less; a short shoulder
+        // rising into the bowl at its upper left; the stem straight (lp) or tilted slightly (lpt)
+        const rb = H2 * .26, cyb = B - rb, rx = W / 2, a0 = -135 * D, a1 = 148 * D, p0 = [X + rx * Math.cos(a0), cyb + rb * Math.sin(a0)];
+        const t0 = [-rx * Math.sin(a0), rb * Math.cos(a0)], tl = Math.hypot(...t0), sh = W * .1, J = [p0[0] - t0[0] / tl * sh, p0[1] - t0[1] / tl * sh];
+        const xt = glyphPath.five === 'lpt' ? J[0] + W * .05 : J[0];
+        c.moveTo(R - W * .04, T); c.lineTo(xt, T); c.lineTo(...J); c.lineTo(...p0); ell(X, cyb, rx, rb, a0, a1); break; }
+      if (glyphPath.five === 'today') {   // the 5 exactly as it was when Martin picked it blind twice (2026-11-18)
+        const rb = H2 * .3, cyb = B - rb; c.moveTo(R - W * .04, T); c.lineTo(L + W * .1, T); c.lineTo(L + W * .04, cyb - rb * .55); ell(X, cyb, W / 2, rb, -125 * D, 155 * D); break; }
+      if (glyphPath.five === 'tool') {   // Martin's 5 tool (2026-11-18): the bowl and the top line fixed; the arch's two ends set by sliders; from the top end a
+        // straight stroke runs left until it is right above the tail's end, then straight up to the top line
+        const rb = H2 * .3, cyb = B - rb, aT = glyphPath.fiveTop * D, aB = glyphPath.fiveBot * D;
+        const xb = X + W / 2 * Math.cos(glyphPath.fiveLock === false ? glyphPath.fiveStemAt * D : aB),   // unlocked: the stem stays where it was, the tail moves on its own
+        pt0 = [X + W / 2 * Math.cos(aT), cyb + rb * Math.sin(aT)];
+        c.moveTo(R - W * .04, T); c.lineTo(xb, T); c.lineTo(xb, pt0[1]); c.lineTo(...pt0); ell(X, cyb, W / 2, rb, aT, aB); break; }
+      if (glyphPath.five === 'q') {   // P with the stem on the same line as the tail's outer edge (Martin, 2026-11-18): the stem at the bowl's left extreme
+        const rb = H2 * .3, cyb = B - rb, a1 = 158 * D, xs = X + W / 2 * Math.cos(a1), yt = cyb - rb;
+        c.moveTo(R - W * .04, T); c.lineTo(xs, T); c.lineTo(xs, yt); c.lineTo(X, yt); ell(X, cyb, W / 2, rb, -90 * D, a1); break; }
+      if (glyphPath.five === 'p') {   // Martin's mark (2026-11-18): today's 5, the bowl's top running straight from the stem before it curves
+        const rb = H2 * .3, cyb = B - rb, xs = X + W / 2 * Math.cos(-128 * D), yt = cyb - rb;
+        c.moveTo(R - W * .04, T); c.lineTo(xs, T); c.lineTo(xs, yt); c.lineTo(X, yt); ell(X, cyb, W / 2, rb, -90 * D, 155 * D); break; }
+      if (glyphPath.five === 'i' || glyphPath.five === 'j') {   // Martin's 5 (2026-11-18): short stem at the edge, straight out to the middle, then one round arc right, down, under and lifting on the left
+        const rb = H2 * (glyphPath.five === 'i' ? .3 : .28), cyb = B - rb, y1 = cyb - rb;
+        c.moveTo(R - W * .02, T); c.lineTo(L, T); c.lineTo(L, y1); c.lineTo(X, y1); ell(X, cyb, W / 2, rb, -90 * D, 150 * D); break; }
+      if (glyphPath.five === 'g' || glyphPath.five === 'h') {   // the 3's own lower bowl, so the arch is one regular curve and ends like the 3's; a short stem and the top bar above it
+        const rb = H2 * (glyphPath.five === 'g' ? .26 : .29), cyb = B - rb, xs = L + W * .06, mid = cyb - rb;
+        c.moveTo(R - W * .02, T); c.lineTo(xs, T); c.lineTo(xs, mid); c.lineTo(X, mid); ell(X, cyb, W / 2, rb, -90 * D, 150 * D); break; }
+      if (glyphPath.five === 'e' || glyphPath.five === 'f') {   // as Martin draws it (2026-11-18): a short stem, then the bowl as a D: straight out to the right, round down the right side, straight back along the bottom
+        const y1 = T + H2 * (glyphPath.five === 'e' ? .4 : .44), rr = (B - y1) / 2, cx2 = R - rr;
+        c.moveTo(R - W * .02, T); c.lineTo(L, T); c.lineTo(L, y1); c.lineTo(cx2, y1); ell(cx2, y1 + rr, rr, rr, -90 * D, 90 * D); c.lineTo(L + W * .04, B); break; }   // the bottom ends clean; the little upturn read as a slip (Martin, 2026-11-18)
+      const rb = H2 * ({ a: .33, b: .36 }[glyphPath.five] || .3), cyb = B - rb, a0 = ({ c: -112, d: -106, n: -122, o: -118 }[glyphPath.five] || -128) * D, p0 = [X + W / 2 * Math.cos(a0), cyb + rb * Math.sin(a0)], tx = glyphPath.five === 'd' ? L + W * .06 : glyphPath.five === 'k' ? p0[0] + W * .12 : glyphPath.five === 'm' ? p0[0] + W * .22 : p0[0];   // k, m: today's bowl and join, the stem slanting in toward the top, as in many sans 5s   // c, d: the stem meets the bowl higher on its shoulder, so it is shorter while the bowl keeps its size; d leans
+      // a bigger bowl, so the vertical is shorter (Martin, 2026-11-18); the vertical lands exactly where the bowl begins
+      c.moveTo(R - W * .04, T); c.lineTo(tx, T); c.lineTo(...p0); ell(X, cyb, W / 2, rb, a0, ({ n: 150, o: 148 }[glyphPath.five] || 155) * D); break; }   // n, o: a wider opening at the lower left, the join a little higher and the tail a touch shorter
+    case 6: { const rb = H2 * .26, cyb = B - rb; ell(X, cyb, W / 2, rb, 0, 2 * Math.PI);
+      const rc = W * .5; c.moveTo(L, cyb); c.lineTo(L, T + rc); ell(L + rc, T + rc, rc, rc, Math.PI, 330 * D); break; }   // the 9 turned half round
+    case 7: { const q = [X + W * .02, T + H2 * .45], e = [X - W * .12, B]; c.moveTo(L, T); c.lineTo(R, T); if (glyphPath.straight7) c.lineTo(...e); else c.quadraticCurveTo(...q, ...e);
+      if (glyphPath.bar7) { const ym = T + H2 * .52, u = (ym - T) / (e[1] - T), xm = R + (e[0] - R) * u; c.moveTo(xm - W * .5, ym); c.lineTo(xm + W * .42, ym); }   // the crossed 7, on the straight leg: a long bar, as Martin drew it
+      break; }
+    case 8: { const rb = H2 * .5 / 1.9, rt = rb * .9; ell(X, T + rt, W * .46, rt, 0, 2 * Math.PI); c.moveTo(R, B - rb); ell(X, B - rb, W / 2, rb, 0, 2 * Math.PI); break; }
+    case 9: { const rt = H2 * .26, cyt = T + rt; ell(X, cyt, W / 2, rt, 0, 2 * Math.PI);
+      const rc = W * .5; c.moveTo(R, cyt); c.lineTo(R, B - rc); ell(R - rc, B - rc, rc, rc, 0, 150 * D); break; }   // straight stem, curled foot (Martin's sketch)
+  }
+}
+
+// set 2, tuned to the hexagon (Martin, 2026-11-18): straight parts on the hexagon's angles (the 7's and 4's diagonals at 60 degrees, the
+// 1's flag along a 30-degree edge), every open end cut parallel to one of the hexagon's sides, bowls kept fully round, corners softened.
+// Returns the open ends as {p, t}: the point and the stroke's outward direction there.
+function glyphHex(c, d, w, sw) {
+  const i = sw / 2, L = i, R = w - i, T = i, B = 1 - i, X = w / 2, W = R - L, H2 = B - T, D = Math.PI / 180, C30 = Math.cos(30 * D), S30 = .5, K60 = 1 / Math.tan(60 * D);
+  const ell = (cx, cy, rx, ry, a0, a1, ccw) => c.ellipse(cx, cy, rx, ry, 0, a0, a1, ccw);
+  const tan = (rx, ry, a, sgn) => { const tx = -rx * Math.sin(a) * sgn, ty = ry * Math.cos(a) * sgn, l = Math.hypot(tx, ty); return [tx / l, ty / l]; };
+  const pt = (cx, cy, rx, ry, a) => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+  const unit = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const ends = []; c.beginPath();
+  switch (d) {
+    case 0: { const r = W / 2; c.moveTo(L, T + r); ell(X, T + r, r, r, Math.PI, 0); c.lineTo(R, B - r); ell(X, B - r, r, r, 0, Math.PI); c.closePath(); break; }
+    case 1: { const xs = X + W * .06, fl = W * .5, f = [xs - fl * C30, T + fl * S30];
+      c.moveTo(...f); c.lineTo(xs, T); c.lineTo(xs, B); c.moveTo(X - W * .3, B); c.lineTo(X + W * .42, B);
+      ends.push({ p: f, t: [-C30, S30] }, { p: [X - W * .3, B], t: [-1, 0] }, { p: [X + W * .42, B], t: [1, 0] }); break; }
+    case 2: { const r = W / 2, cy = T + r, a0 = 205 * D; let a1 = 380 * D;
+      for (let a = 360 * D; a < 450 * D; a += .25 * D) { const px = X + r * Math.cos(a), py = cy + r * Math.sin(a), tx = -Math.sin(a), ty = Math.cos(a);
+        if (tx * (B - py) - ty * (L - px) <= 0) { a1 = a; break; } }   // the point where the bowl's tangent runs through the bottom-left corner
+      ell(X, cy, r, r, a0, a1); c.lineTo(L, B); c.lineTo(R, B);
+      ends.push({ p: pt(X, T + r, r, r, a0), t: tan(r, r, a0, -1) }, { p: [R, B], t: [1, 0] }); break; }
+    case 3: { const rt = H2 * .25, rb = H2 * .27, a0 = 210 * D, a1 = 150 * D;
+      ell(X, T + rt, W / 2, rt, a0, 90 * D); ell(X, B - rb, W / 2, rb, -90 * D, a1);
+      ends.push({ p: pt(X, T + rt, W / 2, rt, a0), t: tan(W / 2, rt, a0, -1) }, { p: pt(X, B - rb, W / 2, rb, a1), t: tan(W / 2, rb, a1, 1) }); break; }
+    case 4: { const xv = L + W * .74, yb = T + H2 * .7, xd = Math.max(L, xv - (yb - T) * K60); c.moveTo(xv, B); c.lineTo(xv, T); c.lineTo(xd, yb); c.lineTo(R, yb);
+      ends.push({ p: [xv, B], t: [0, 1] }, { p: [R, yb], t: [1, 0] }); break; }
+    case 5: { const rb = H2 * .3, cyb = B - rb, a1 = 150 * D, a0 = -128 * D, p0 = pt(X, cyb, W / 2, rb, a0);
+      c.moveTo(R, T); c.lineTo(p0[0], T); c.lineTo(...p0); ell(X, cyb, W / 2, rb, a0, a1);
+      ends.push({ p: [R, T], t: [1, 0] }, { p: pt(X, cyb, W / 2, rb, a1), t: tan(W / 2, rb, a1, 1) }); break; }
+    case 6: { const rb = H2 * .3, cyb = B - rb, s0 = [R - W * .06, T + H2 * .02], q = [L, T + H2 * .14];
+      ell(X, cyb, W / 2, rb, 0, 2 * Math.PI); c.moveTo(...s0); c.quadraticCurveTo(...q, L, cyb); ends.push({ p: s0, t: unit(q, s0) }); break; }
+    case 7: { const e = [X - W * .1, B]; c.moveTo(L, T); c.lineTo(R, T); c.lineTo(...e); ends.push({ p: [L, T], t: [-1, 0] }, { p: e, t: unit([R, T], e) }); break; }
+    case 8: { const rb = H2 * .5 / 1.9, rt = rb * .9; ell(X, T + rt, W * .46, rt, 0, 2 * Math.PI); c.moveTo(R, B - rb); ell(X, B - rb, W / 2, rb, 0, 2 * Math.PI); break; }
+    case 9: { const rt = H2 * .3, cyt = T + rt, e = [L + W * .06, B - H2 * .02], q = [R, B - H2 * .14];
+      ell(X, cyt, W / 2, rt, 0, 2 * Math.PI); c.moveTo(R, cyt); c.quadraticCurveTo(...q, ...e); ends.push({ p: e, t: unit(q, e) }); break; }
+  }
+  return ends;
+}
+function strokeHexGlyph(c, d, w, sw, color) {   // drawn off-screen so the angled cuts can trim the open ends, then laid on the drawer
+  const m = c.getTransform(), ps = Math.max(8, Math.hypot(m.a, m.b) * 1.5), off = document.createElement('canvas');
+  off.width = Math.ceil((w + 2) * ps); off.height = Math.ceil(3 * ps); const o = off.getContext('2d'); o.setTransform(ps, 0, 0, ps, ps, ps);
+  o.lineWidth = sw; o.lineCap = 'butt'; o.lineJoin = 'round'; o.strokeStyle = color;
+  const ends = glyphHex(o, d, w, sw); o.stroke();
+  const DIRS = [[Math.cos(Math.PI / 6), .5], [0, 1], [Math.cos(Math.PI / 6), -.5]];   // the hexagon's three side directions
+  for (const { p, t } of ends) {   // extend each open end, then cut it along the hexagon side most across the stroke
+    o.beginPath(); o.moveTo(...p); o.lineTo(p[0] + t[0] * sw * .6, p[1] + t[1] * sw * .6); o.stroke();
+    let dir = DIRS[0]; for (const q of DIRS) if (Math.abs(q[0] * t[0] + q[1] * t[1]) < Math.abs(dir[0] * t[0] + dir[1] * t[1])) dir = q;
+    // the cut covers only the end itself: across the stroke and a little past it
+    let n = [-dir[1], dir[0]]; if (n[0] * t[0] + n[1] * t[1] < 0) n = [-n[0], -n[1]];
+    const big = sw * .9; o.save(); o.globalCompositeOperation = 'destination-out'; o.beginPath();
+    o.moveTo(p[0] + dir[0] * big, p[1] + dir[1] * big); o.lineTo(p[0] - dir[0] * big, p[1] - dir[1] * big);
+    o.lineTo(p[0] - dir[0] * big + n[0] * sw * 2, p[1] - dir[1] * big + n[1] * sw * 2); o.lineTo(p[0] + dir[0] * big + n[0] * sw * 2, p[1] + dir[1] * big + n[1] * sw * 2);
+    o.closePath(); o.fill(); o.restore();
+  }
+  c.drawImage(off, -1, -1, w + 2, 3);
+}
+const _ext = new Map();
+function inkExt(d, s, w) {   // the left and right edge of a digit's ink inside its box, in units of its height
+  const sw = s.glyphWt / 100, key = JSON.stringify([d, w, sw, digitP(s, d)]); if (_ext.has(key)) return _ext.get(key);
+  const K = 200, pad = 40, cv = document.createElement('canvas'); cv.width = Math.ceil(w * K) + 2 * pad; cv.height = K + 2 * pad; const x = cv.getContext('2d');
+  x.translate(pad, pad); x.scale(K, K); x.lineWidth = sw; x.lineCap = 'round'; x.lineJoin = 'round'; roundGlyph(x, d, w, sw, digitP(s, d)); x.stroke();
+  const a = x.getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, x1 = -1;
+  for (let y = 0; y < cv.height; y++) for (let i = 0; i < cv.width; i++) if (a[(y * cv.width + i) * 4 + 3] > 0) { if (i < x0) x0 = i; if (i > x1) x1 = i; }
+  const r = [(x0 - pad) / K, (x1 + 1 - pad) / K]; _ext.set(key, r); return r;
+}
+const _prof = new Map();
+function inkProf(d, s, w) {   // per row of the digit's height: the left and right edge of its ink (null where the row has none), in units of its height
+  const sw = s.glyphWt / 100, key = JSON.stringify([d, w, sw, digitP(s, d)]); if (_prof.has(key)) return _prof.get(key);
+  const K = 200, pad = 40, cv = document.createElement('canvas'); cv.width = Math.ceil(w * K) + 2 * pad; cv.height = K + 2 * pad; const x = cv.getContext('2d');
+  x.translate(pad, pad); x.scale(K, K); x.lineWidth = sw; x.lineCap = 'round'; x.lineJoin = 'round'; roundGlyph(x, d, w, sw, digitP(s, d)); x.stroke();
+  const a = x.getImageData(0, 0, cv.width, cv.height).data, L = [], R = [];
+  for (let y = 0; y < cv.height; y++) { let l = null, r = null; for (let i = 0; i < cv.width; i++) if (a[(y * cv.width + i) * 4 + 3] > 64) { if (l === null) l = i; r = i; } L.push(l === null ? null : (l - pad) / K); R.push(r === null ? null : (r + 1 - pad) / K); }
+  const out = { L, R }; _prof.set(key, out); return out;
+}
+function pairShift(a, b, gap) {   // how far right of digit a's box digit b's box goes: the gap as the eye reads it, row by row, a thin tip (the 2's foot) allowed closer
+  const d = []; for (let y = 0; y < a.R.length; y++) if (a.R[y] !== null && b.L[y] !== null) d.push(b.L[y] - a.R[y]);
+  if (!d.length) return null; d.sort((p, q) => p - q);
+  const q = d[Math.floor(d.length * .2)], mn = d[0]; return Math.max(gap - q, gap * .5 - mn);
+}
+const _shift = new Map();
+function numeralShift(n, s, tot) {   // how far right of the slot's centre the number's ink sits, in units of its height
+  const key = JSON.stringify([n, s.glyphW, s.pairW, s.pairGap, s.pairH, s.glyphWt, s.glyphSet, s.glyphEnd, s.legacy5, String(n).split('').map(d => digitP(s, +d))]);
+  if (_shift.has(key)) return _shift.get(key);
+  const K = 200, pad = 20, cv = document.createElement('canvas'); cv.width = Math.ceil(tot * K) + 2 * pad; cv.height = K + 2 * pad; const x = cv.getContext('2d');
+  x.translate(pad + tot * K / 2, pad + K / 2); drawNumeral(x, n, 0, 0, K, { ...s, noCentre: true, pairH: 100 }, '#000');
+  const a = x.getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, x1 = -1, m = 0, mx = 0;
+  for (let y = 0; y < cv.height; y++) for (let i = 0; i < cv.width; i++) { const v = a[(y * cv.width + i) * 4 + 3]; if (v > 0) { if (i < x0) x0 = i; if (i > x1) x1 = i; m += v; mx += v * i; } }
+  const c0 = pad + tot * K / 2, r = m ? (.5 * ((x0 + x1 + 1) / 2 - c0) + .5 * (mx / m + .5 - c0)) / K : 0; _shift.set(key, r); return r;
+}
+function numLayout(n, s) {   // where each digit's box sits, and the number's ink width, in units of its height
+  const ds = String(n).split('').map(Number), pair = ds.length > 1 && s.glyphSet !== 'hex' && !s.legacy5, w = pair ? (s.pairW ?? 44) / 100 : s.glyphW / 100;
+  let xs, tot;
+  if (pair) {   // two digits (Martin, 2026-11-18: nearly always a 1 first, squeeze hard): narrower glyphs, spaced by their ink, not their boxes
+    const ex = ds.map(d => inkExt(d, s, w)), pr = ds.map(d => inkProf(d, s, w)), gap = (s.pairGap ?? 8) / 100; let x = -ex[0][0]; xs = [x];
+    for (let k = 1; k < ds.length; k++) { const sh = pairShift(pr[k - 1], pr[k], gap); x += sh ?? (ex[k - 1][1] + gap - ex[k][0]); xs.push(x); }
+    tot = xs[ds.length - 1] + ex[ds.length - 1][1];
+  } else { const gap = .12; xs = ds.map((_, k) => k * (w + gap)); tot = ds.length * w + (ds.length - 1) * gap; }
+  return { ds, pair, w, xs, tot };
+}
+function drawNumeral(c, n, cx, cy, hgt, s, color, maxW = 1e9) {   // a number (one or two digits) centred at cx, cy, its ink hgt tall
+  const { ds, pair, w, xs, tot } = numLayout(n, s), sw = s.glyphWt / 100;
+  if (pair) hgt *= (s.pairH ?? 100) / 100;   // a pair is its own height, a share of a single digit's (Martin, 2026-11-18: one slider, one thing)
+  if (tot * hgt > maxW) hgt = maxW / tot;   // safety only: never past the drawer
+  const ox = s.noCentre ? 0 : numeralShift(n, s, tot) * hgt;   // optical centring: half by the ink's box, half by its weight
+  c.save(); c.translate(cx - tot * hgt / 2 - ox, cy - hgt / 2); c.scale(hgt, hgt);
+  c.lineWidth = sw; c.lineCap = s.glyphEnd === 'flat' ? 'butt' : 'round'; c.lineJoin = s.glyphEnd === 'flat' ? 'miter' : 'round'; c.strokeStyle = color;
+  glyphPath.two = s.two; glyphPath.five = s.five; glyphPath.fiveTop = s.fiveTop ?? -90; glyphPath.fiveBot = s.fiveBot ?? 155; glyphPath.fiveLock = s.fiveLock !== false; glyphPath.fiveStemAt = s.fiveStemAt ?? glyphPath.fiveBot;
+  glyphPath.straight7 = s.seven === 'straight' || s.seven === 'bar'; glyphPath.bar7 = s.seven === 'bar';
+  ds.forEach((d, k) => { c.save(); c.translate(xs[k], 0); if (s.glyphSet === 'hex') strokeHexGlyph(c, d, w, sw, color); else if (s.legacy5 && d === 5) { glyphPath(c, d, w, sw); c.stroke(); } else { roundGlyph(c, d, w, sw, digitP(s, d)); c.stroke(); } c.restore(); });
+  c.restore();
+}
+function renderDigitRow() {   // 0 to 9 on ten drawers cut from the frame, large
+  const cv = document.getElementById('digitRow'), fr = IMG.frame['_m'] && IMG.frame['_m'][st.team]; if (!fr) return;
+  const g = geo(st), v = vee(g), hexH = H - g.notchY, dw = 2 * v.dx, k = .4;
+  { const FIVES = [['Today', { ...st, five: 'today', legacy5: true }], ['From the tool', { ...st, legacy5: true }], ...FIVE_CANDIDATES.map(([l, o]) => [l, { ...st, five: 'tool', legacy5: true, ...o }])].filter(([l]) => !(st.fiveBinned || []).includes(l)), box = document.getElementById('fives');
+    // blind (Martin, 2026-11-18): no names, an order shuffled once per page load; the bins still record which ones went
+    if (!window._fiveOrder) { const L = ['Today', 'From the tool', ...FIVE_CANDIDATES.map(([l]) => l)]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } window._fiveOrder = L; }
+    FIVES.sort((a, b) => window._fiveOrder.indexOf(a[0]) - window._fiveOrder.indexOf(b[0]));
+    const BIN = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+    const key = FIVES.map(([l]) => l).join('|');
+    if (box.dataset.k !== key) { box.dataset.k = key;
+      box.innerHTML = FIVES.map(([l]) => `<figure><figcaption><button type="button" class="bin" data-l="${l}" aria-label="Bin ${l}">${BIN}</button></figcaption><canvas></canvas></figure>`).join('') + ((st.fiveBinned || []).length ? `<p class="hint">${st.fiveBinned.length} binned. <button type="button" class="tb" id="fiveUnbin">Bring them back</button></p>` : '');
+      for (const b of box.querySelectorAll('.bin')) b.onclick = () => { st.fiveBinned = [...(st.fiveBinned || []), b.dataset.l]; render(); };
+      const ub = document.getElementById('fiveUnbin'); if (ub) ub.onclick = () => { st.fiveBinned = []; render(); }; }
+    const kk = .55, gx = 6, ww = dw * kk, hh = hexH * kk, yAt2 = xx => H - Math.abs(xx - CX) * T30, p2 = [[CX, g.notchY], [CX + v.dx, v.y], [CX + v.dx, yAt2(CX + v.dx)], [CX, H], [CX - v.dx, yAt2(CX - v.dx)], [CX - v.dx, v.y]];
+    FIVES.forEach(([l, s5], i) => { const fc = box.children[i].querySelector('canvas'), tw = 10 * (ww + gx); fc.width = Math.round(tw * 2); fc.height = Math.round(hh * 2); fc.style.width = Math.round(tw) + 'px';
+      const x = fc.getContext('2d');
+      for (let n = 0; n < 10; n++) { x.setTransform(2 * kk, 0, 0, 2 * kk, 2 * (n * (ww + gx) - (CX - v.dx) * kk), -2 * g.notchY * kk);
+        x.save(); x.beginPath(); p2.forEach(([a, b], j) => j ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.clip(); x.drawImage(fr, 0, 0, W, H); x.restore();
+        drawNumeral(x, n, CX, H - hexH / 2, st.fill / 100 * hexH, s5, '#ece3cd'); } }); }
+  const _k = k, gapX = 6, gapY = 8, wpx = 10 * (dw * k + gapX), hpx = 2 * hexH * k + gapY;
+  cv.width = Math.round(wpx * 2); cv.height = Math.round(hpx * 2); cv.style.width = Math.round(wpx) + 'px';
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+  const yAt = x => H - Math.abs(x - CX) * T30, pts = [[CX, g.notchY], [CX + v.dx, v.y], [CX + v.dx, yAt(CX + v.dx)], [CX, H], [CX - v.dx, yAt(CX - v.dx)], [CX - v.dx, v.y]];
+  ['round', 'hex'].forEach((set, r) => { for (let n = 0; n < 10; n++) {
+    c.setTransform(2 * k, 0, 0, 2 * k, 2 * (n * (dw * k + gapX) - (CX - v.dx) * k), 2 * (r * (hexH * k + gapY) - g.notchY * k));
+    c.save(); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip(); c.drawImage(fr, 0, 0, W, H); c.restore();
+    drawNumeral(c, n, CX, H - hexH / 2, st.fill / 100 * hexH, { ...st, glyphSet: set }, '#ece3cd');
+  } });
+}
+// ---- the Digits tab (Martin, 2026-11-18): every digit of the round set drawn from a few parameters, each with sliders, the live result,
+// the current version and candidates (saved, binned, made current). Defaults reproduce the digits as they stand.
+const DPARAMS = {
+  0: [['endH', 'Roundness of the ends', .3, 1, .01]],
+  1: [['flagLen', 'Flag length', .15, .7, .01], ['flagAngle', 'Flag angle (deg below level)', 10, 75, 1], ['stemX', 'Stem position', -.1, .3, .01]],   // length and angle only (Martin, 2026-11-18)
+  2: [['hook', 'Hook start (deg)', 150, 220, 1], ['bowlH', 'Bowl height', .18, .32, .005], ['bowlW', 'Bowl width', .38, .56, .005], ['bowlX', 'Bowl shift right', -.1, .15, .005], ['footX', 'Diagonal lands at', -.15, .3, .01], ['baseEnd', 'Base length', .6, 1.15, .01]],
+  3: [['topH', 'Top bowl share', .2, .3, .005], ['waist', 'Waist (deg)', 50, 100, 1], ['tongue', 'Waist stroke', -.1, .2, .01], ['topStart', 'Top hook start (deg)', 180, 230, 1], ['tailEnd', 'Tail end (deg)', 130, 180, 1]],
+  4: [['barY', 'Bar height', .5, .8, .01], ['stemTop', 'Stem top', .15, .6, .01], ['stemX', 'Stem position', .55, .85, .01], ['lean', 'Diagonal lean (deg from vertical)', 5, 40, .1], ['wide', 'Extra width', -.1, .2, .01]],
+  5: [['top', 'Arch top end (deg)', -170, -40, 1], ['bot', 'Arch bottom end (deg)', 110, 200, 1], ['stemAt', 'Stem position (deg)', 110, 200, 1], ['bowlH', 'Bowl height', .24, .36, .005]],
+  6: [['bowlH', 'Bowl height', .2, .34, .005], ['curlR', 'Curl radius', .3, .7, .01], ['curlEnd', 'Curl end (deg)', 280, 360, 1]],
+  7: [['lean', 'Leg lean (deg from vertical)', 5, 35, .1], ['barY', 'Bar height', .35, .7, .01], ['barL', 'Bar left', 0, .7, .01], ['barR', 'Bar right', 0, .7, .01]],
+  8: [['topW', 'Top loop width', .36, .5, .005], ['ratio', 'Top loop height', .7, 1, .01]],
+  9: [['bowlH', 'Bowl height', .2, .34, .005], ['curlR', 'Curl radius', .3, .7, .01], ['curlEnd', 'Curl end (deg)', 100, 180, 1]],
+};
+const DDEF = { 0: { endH: 1 }, 1: { flagLen: .5, flagAngle: 45, stemX: .14 }, 2: { hook: 180, bowlH: .265, bowlW: .5, bowlX: 0, footX: 0, baseEnd: 1.05 }, 3: { topH: .25, waist: 72, tongue: .02, topStart: 200, tailEnd: 160 },
+  4: { barY: .66, stemTop: .47, stemX: .72, lean: 22.5, wide: .1 }, 5: { top: -135, bot: 145, stemAt: 140, bowlH: .3 }, 6: { bowlH: .26, curlR: .5, curlEnd: 330 },
+  7: { lean: 17.6, barY: .52, barL: .5, barR: .42 }, 8: { topW: .45, ratio: .88 }, 9: { bowlH: .26, curlR: .5, curlEnd: 150 } };   // Martin's digits, all ten marked Done (2026-11-18)
+const DSEEDS = { 0: [['Flatter ends', { endH: .7 }], ['Flat ends', { endH: .45 }]], 1: [['Shorter flag (earlier)', { flagLen: .24, flagAngle: 41, stemX: .1 }], ['Between', { flagLen: .39, flagAngle: 42 }]],
+  2: [['Hook higher (N)', { hook: 195 }], ['Hook lower (S)', { hook: 168 }], ['Taller bowl', { bowlH: .27 }]], 3: [['Longer waist stroke', { tongue: .14 }], ['Equal bowls', { topH: .25 }]],
+  4: [['Stem starting higher', { stemTop: .3 }], ['Narrower', { wide: 0 }]], 5: [['Candidate 1', { top: -90, bot: 155, stemAt: 145 }]], 6: [['Bigger bowl (earlier)', { bowlH: .3 }]],
+  7: [['No bar', { barL: 0, barR: 0 }], ['Shorter bar', { barL: .3, barR: .3 }], ['Even bar', { barL: .46, barR: .46 }]], 8: [['Earlier loops', { topW: .44, ratio: .85 }]], 9: [['Bigger bowl (earlier)', { bowlH: .3 }]] };
+function digitP(s, d) { return { ...DDEF[d], ...((s.dcur || {})[d] || {}), ...((s.dover || {})[d] || {}) }; }
+function roundGlyph(c, d, w, sw, P) {
+  const i = sw / 2, L = i, R = w - i, T = i, B = 1 - i, X = w / 2, W = R - L, H2 = B - T, D = Math.PI / 180;
+  const ell = (cx, cy, rx, ry, a0, a1, ccw) => c.ellipse(cx, cy, Math.max(rx, .001), Math.max(ry, .001), 0, a0, a1, ccw);
+  const pt = (cx, cy, rx, ry, a) => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+  c.beginPath();
+  switch (d) {
+    case 0: { const rx = W / 2, ry = Math.min(H2 / 2, rx * P.endH); c.moveTo(L, T + ry); ell(X, T + ry, rx, ry, Math.PI, 0); c.lineTo(R, B - ry); ell(X, B - ry, rx, ry, 0, Math.PI); c.closePath(); break; }
+    case 1: { const xs = X + W * P.stemX, a = P.flagAngle * D, l = H2 * P.flagLen; c.moveTo(xs - l * Math.cos(a), T + l * Math.sin(a)); c.lineTo(xs, T); c.lineTo(xs, B); break; }   // the flag: a length (share of the height) and an angle
+    case 2: { const rx = W * P.bowlW, ry = H2 * P.bowlH, cy = T + ry, bx = X + W * P.bowlX, fx = L + W * P.footX; let a1 = 380 * D;   // the arc runs until its tangent points at the foot
+      for (let a = 360 * D; a < 450 * D; a += .25 * D) { const px = bx + rx * Math.cos(a), py = cy + ry * Math.sin(a), tx = -rx * Math.sin(a), ty = ry * Math.cos(a); if (tx * (B - py) - ty * (fx - px) <= 0) { a1 = a; break; } }
+      ell(bx, cy, rx, ry, P.hook * D, a1); c.lineTo(fx, B); c.lineTo(fx + W * P.baseEnd, B); break; }   // the base moves with the foot; its length is its own dial
+    case 3: { const rt = H2 * P.topH, rb = H2 * (.5 - P.topH), mid = T + 2 * rt, ae = P.waist * D, tg = X - W * P.tongue;
+      ell(X, T + rt, W / 2, rt, P.topStart * D, ae); c.lineTo(tg, mid); c.moveTo(tg, mid); c.lineTo(...pt(X, B - rb, W / 2, rb, -ae)); ell(X, B - rb, W / 2, rb, -ae, P.tailEnd * D); break; }
+    case 4: { const yb = T + H2 * P.barY, xl = L - W * P.wide, xr = R + W * P.wide, xv = xl + (xr - xl) * P.stemX, x0 = xl + (yb - T) * Math.tan(P.lean * D);   // the diagonal rises from the bar's left end at this angle
+      c.moveTo(x0, T); c.lineTo(xl, yb); c.lineTo(xr, yb); c.moveTo(xv, T + H2 * P.stemTop); c.lineTo(xv, B); break; }
+    case 5: { const rb = H2 * P.bowlH, cyb = B - rb, aT = P.top * D, aB = P.bot * D, xb = X + W / 2 * Math.cos(P.stemAt * D), p0 = pt(X, cyb, W / 2, rb, aT);
+      c.moveTo(R - W * .04, T); c.lineTo(xb, T); c.lineTo(xb, p0[1]); c.lineTo(...p0); ell(X, cyb, W / 2, rb, aT, aB); break; }
+    case 6: { const rb = H2 * P.bowlH, cyb = B - rb, rc = W * P.curlR; ell(X, cyb, W / 2, rb, 0, 2 * Math.PI); c.moveTo(L, cyb); c.lineTo(L, T + rc); ell(L + rc, T + rc, rc, rc, Math.PI, P.curlEnd * D); break; }
+    case 7: { const e = [R - H2 * Math.tan(P.lean * D), B]; c.moveTo(L, T); c.lineTo(R, T); c.lineTo(...e);   // the leg leaves the top bar's right end at this angle
+      if (P.barL + P.barR > 0) { const ym = T + H2 * P.barY, u = (ym - T) / (B - T), xm = R + (e[0] - R) * u; c.moveTo(xm - W * P.barL, ym); c.lineTo(xm + W * P.barR, ym); } break; }
+    case 8: { const rb = H2 * .5 / (1 + P.ratio), rt = rb * P.ratio; ell(X, T + rt, W * P.topW, rt, 0, 2 * Math.PI); c.moveTo(R, B - rb); ell(X, B - rb, W / 2, rb, 0, 2 * Math.PI); break; }
+    case 9: { const rt = H2 * P.bowlH, cyt = T + rt, rc = W * P.curlR; ell(X, cyt, W / 2, rt, 0, 2 * Math.PI); c.moveTo(R, cyt); c.lineTo(R, B - rc); ell(R - rc, B - rc, rc, rc, 0, P.curlEnd * D); break; }
+  }
+}
+function tuneInit() {
+  if (!st.dp) st.dp = {}; if (!st.dcand) st.dcand = {};
+  { const old = P => P && P.flagDrop != null;   // the 1 was set by length and drop before; start it again from the new defaults
+    if (old(st.dp[1])) delete st.dp[1]; if (st.dcand[1] && st.dcand[1].some(c => old(c.P))) delete st.dcand[1]; if (st.dcur && old(st.dcur[1])) delete st.dcur[1]; }
+  { const ww = st.glyphW / 100 - st.glyphWt / 100, hh = 1 - st.glyphWt / 100, conv = P => { if (P && P.footX != null) { P.lean = +(Math.atan((.5 - P.footX) * ww / hh) * 180 / Math.PI).toFixed(1); delete P.footX; } };   // the 7's foot position, saved before, becomes its angle
+    conv(st.dp[7]); (st.dcand[7] || []).forEach(c => conv(c.P)); if (st.dcur) conv(st.dcur[7]);
+    const conv4 = P => { if (P && P.apexX != null) { const q = { ...DDEF[4], ...P }; P.lean = +(Math.atan(q.apexX * (1 + 2 * q.wide) * ww / (q.barY * hh)) * 180 / Math.PI).toFixed(1); delete P.apexX; } };   // the 4's tip position becomes its angle
+    conv4(st.dp[4]); (st.dcand[4] || []).forEach(c => conv4(c.P)); if (st.dcur) conv4(st.dcur[4]); }
+  for (let d = 0; d < 10; d++) { if (st.dp[d]) st.dp[d] = { ...DDEF[d], ...st.dp[d] }; if (st.dcand[d]) st.dcand[d] = st.dcand[d].map(c => ({ ...c, P: { ...DDEF[d], ...c.P } }));   // saved settings gain any dial added later, at its default
+    if (!st.dp[d]) st.dp[d] = digitP(st, d); if (!st.dcand[d]) st.dcand[d] = DSEEDS[d].map(([n, o]) => ({ n, P: { ...DDEF[d], ...o } })); }
+}
+function renderTune() {
+  tuneInit();
+  const box = document.getElementById('tuneBox'), fr = IMG.frame['_m'] && IMG.frame['_m'][st.team]; if (!fr) return;
+  const g = geo(st), v = vee(g), hexH = H - g.notchY, dw = 2 * v.dx, kk = .7, ww = dw * kk, hh = hexH * kk;
+  const yAt2 = xx => H - Math.abs(xx - CX) * T30, p2 = [[CX, g.notchY], [CX + v.dx, v.y], [CX + v.dx, yAt2(CX + v.dx)], [CX, H], [CX - v.dx, yAt2(CX - v.dx)], [CX - v.dx, v.y]];
+  const strip = (cv, s2) => { const k2 = .5, w2 = dw * k2, h2 = hexH * k2, gx = 6, tw = 10 * (w2 + gx) - gx;   // "See all digits": the version among the other nine
+    cv.width = Math.round(tw * 2); cv.height = Math.round(h2 * 2); cv.style.width = Math.round(tw) + 'px'; const x = cv.getContext('2d');
+    for (let n = 0; n < 10; n++) { x.setTransform(2 * k2, 0, 0, 2 * k2, 2 * (n * (w2 + gx) - (CX - v.dx) * k2), -2 * g.notchY * k2);
+      x.save(); x.beginPath(); p2.forEach(([a, b], j) => j ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.clip(); x.drawImage(fr, 0, 0, W, H); x.restore();
+      drawNumeral(x, n, CX, H - hexH / 2, st.fill / 100 * hexH, s2, '#ece3cd'); } };
+  const drawer = (cv, d, s2) => { if (st.tuneAll) return strip(cv, s2); cv.width = Math.round(ww * 2); cv.height = Math.round(hh * 2); cv.style.width = Math.round(ww) + 'px'; const x = cv.getContext('2d');
+    x.setTransform(2 * kk, 0, 0, 2 * kk, -2 * (CX - v.dx) * kk, -2 * g.notchY * kk);
+    x.save(); x.beginPath(); p2.forEach(([a, b], j) => j ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.clip(); x.drawImage(fr, 0, 0, W, H); x.restore();
+    drawNumeral(x, d, CX, H - hexH / 2, st.fill / 100 * hexH, s2, '#ece3cd'); };
+  const BIN = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+  const key = JSON.stringify([st.dcand, st.dcur || {}]);
+  if (box.dataset.k !== key) { box.dataset.k = key;
+    box.innerHTML = [...Array(10).keys()].map(d => `<section class="tune" data-d="${d}"><h2>${d} <button type="button" class="tb tdone">Done</button></h2><div class="ctl">${DPARAMS[d].map(([k, l, lo, hi, step]) => `<label>${l}</label><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${step}"><output data-o="${k}"></output><button type="button" class="sreset" data-k="${k}" aria-label="Reset ${l}"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>`).join('')}</div>
+      <div class="tunerow"><figure><figcaption>Sliders <button type="button" class="tb tsave">Save as candidate</button> <button type="button" class="tb treset">Reset</button></figcaption><canvas class="live"></canvas></figure>
+      <figure><figcaption>Current</figcaption><canvas class="cur"></canvas></figure>
+      ${st.dcand[d].map((cd, i) => `<figure><figcaption>${cd.n} <button type="button" class="tb tuse" data-i="${i}">Use</button> <button type="button" class="bin tbin" data-i="${i}" aria-label="Bin">${BIN}</button></figcaption><canvas class="cand" data-i="${i}"></canvas></figure>`).join('')}</div></section>`).join('');
+    for (const sec of box.querySelectorAll('.tune')) { const d = +sec.dataset.d;
+      for (const inp of sec.querySelectorAll('input[type=range]')) { inp.value = st.dp[d][inp.dataset.k]; inp.oninput = () => { st.dp[d][inp.dataset.k] = +inp.value; render(); }; }
+      for (const b of sec.querySelectorAll('.sreset')) b.onclick = () => { st.dp[d][b.dataset.k] = digitP(st, d)[b.dataset.k]; sec.querySelector(`input[data-k="${b.dataset.k}"]`).value = st.dp[d][b.dataset.k]; render(); };   // one slider back to the current version
+      sec.querySelector('.tdone').onclick = () => { st.ddone = { ...(st.ddone || {}), [d]: !(st.ddone || {})[d] }; render(); };   // marks the digit finished; click again to undo
+      sec.querySelector('.treset').onclick = () => { st.dp[d] = digitP(st, d); for (const inp of sec.querySelectorAll('input[type=range]')) inp.value = st.dp[d][inp.dataset.k]; render(); };   // sliders back to the current version
+      sec.querySelector('.tsave').onclick = () => { st.dcand[d] = [...st.dcand[d], { n: 'Saved ' + (st.dcand[d].length + 1), P: { ...st.dp[d] } }]; render(); };
+      for (const b of sec.querySelectorAll('.tuse')) b.onclick = () => { const P = st.dcand[d][+b.dataset.i].P, prev = digitP(st, d), same = (a, b2) => JSON.stringify(a) === JSON.stringify(b2);
+        if (!same(prev, P) && !st.dcand[d].some(c => same(c.P, prev))) st.dcand[d] = [...st.dcand[d], { n: 'Previous ' + (st.dcand[d].filter(c => /^Previous/.test(c.n)).length + 1), P: prev }];   // the replaced version stays as a candidate
+        st.dcur = { ...(st.dcur || {}), [d]: { ...P } }; st.dp[d] = { ...P }; box.dataset.k = ''; render(); };
+      for (const b of sec.querySelectorAll('.tbin')) b.onclick = () => { st.dcand[d] = st.dcand[d].filter((_, j) => j !== +b.dataset.i); render(); }; } }
+  const sel = st.tuneD === 'p' ? 'p' : +(st.tuneD ?? 0);
+  { const pb = document.getElementById('pairBox'); pb.hidden = sel !== 'p';
+    for (const k of ['pairW', 'pairGap', 'pairH']) { const el = document.getElementById(k); if (document.activeElement !== el) el.value = st[k]; el.oninput = () => { st[k] = +el.value; render(); }; document.getElementById(k + 'v').textContent = st[k]; }
+    if (sel === 'p') { const nums = [5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], k2 = .45, w2 = dw * k2, h2 = hexH * k2, gx = 8, cv = document.getElementById('pairRow'), tw = nums.length * (w2 + gx);
+      cv.width = Math.round(tw * 2); cv.height = Math.round(h2 * 2); cv.style.width = Math.round(tw) + 'px'; const x = cv.getContext('2d');
+      nums.forEach((n, i) => { x.setTransform(2 * k2, 0, 0, 2 * k2, 2 * (i * (w2 + gx) - (CX - v.dx) * k2), -2 * g.notchY * k2);
+        x.save(); x.beginPath(); p2.forEach(([a, b], j) => j ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.clip(); x.drawImage(fr, 0, 0, W, H); x.restore();
+        drawNumeral(x, n, CX, H - hexH / 2, st.fill / 100 * hexH, st, '#ece3cd', v.dx * 2 * .92); });
+      } }
+  for (const sec of box.querySelectorAll('.tune')) { const dn = !!(st.ddone || {})[+sec.dataset.d], b = sec.querySelector('.tdone'); b.textContent = dn ? 'Done ✓' : 'Done'; b.classList.toggle('isdone', dn); }
+  for (const b of document.querySelectorAll('#tuneD button')) { b.classList.toggle('isdone', !!(st.ddone || {})[+b.dataset.v]); b.setAttribute('aria-pressed', String((b.dataset.v === 'p' ? 'p' : +b.dataset.v) === sel)); b.onclick = () => { st.tuneD = b.dataset.v === 'p' ? 'p' : +b.dataset.v; render(); }; }
+  { const t = document.getElementById('tuneAll'); t.checked = !!st.tuneAll; t.onchange = () => { st.tuneAll = t.checked; render(); }; }
+  for (const sec of box.querySelectorAll('.tune')) sec.hidden = +sec.dataset.d !== sel;
+  for (const sec of box.querySelectorAll('.tune')) { const d = +sec.dataset.d; if (d !== sel) continue;
+    for (const o of sec.querySelectorAll('output')) o.textContent = (+st.dp[d][o.dataset.o]).toFixed(2).replace(/\.00$/, '');
+    drawer(sec.querySelector('.live'), d, { ...st, dover: { [d]: st.dp[d] } });
+    drawer(sec.querySelector('.cur'), d, st);
+    for (const cv of sec.querySelectorAll('.cand')) drawer(cv, d, { ...st, dover: { [d]: st.dcand[d][+cv.dataset.i].P } }); }
+}
+function renderFonts() {
+  const box = document.getElementById('fonts'); if (!box.children.length) box.innerHTML = DIGIT_FONTS.filter(([f]) => !(st.binned || []).includes(f)).map(([f, d]) => `<button type="button" class="fontcard" data-f="${f}"><h2>${f.replace(/_/g, ' ')}</h2><canvas></canvas></button>`).join('');
+  for (const b of box.querySelectorAll('.fontcard')) { b.setAttribute('aria-pressed', String(b.dataset.f === st.digitFont)); b.onclick = () => { st.digitFont = b.dataset.f; st.view = 'tool'; render(); }; }
+  [...box.children].forEach((card, n) => {
+    const cv = card.querySelector('canvas'), f = card.dataset.f, big = 230, sm = 96, kb = big / W, ks = sm / W, wpx = big + 12 + 2 * sm + sm / 2, hpx = H * kb + 8;
+    cv.width = Math.round(wpx * 2); cv.height = Math.round(hpx * 2); cv.style.width = Math.round(wpx) + 'px';
+    const x = cv.getContext('2d'), s2 = { ...st, digitFont: f };
+    x.setTransform(kb * 2, 0, 0, kb * 2, 0, 0); token(x, s2, 'lion', 'a', 0, 0, 3);
+    x.setTransform(ks * 2, 0, 0, ks * 2, (big + 12) * 2, (hpx - (H + H * .75) * ks) * 2);
+    [['beaver', 'b', 0, 0], ['elephant', 'b', W, 0], ['orca', 'a', W / 2, H * .75], ['raccoon', 'a', W * 1.5, H * .75]].forEach(([a, t, ox, oy], i) => token(x, s2, a, t, ox, oy, i + 5));
+  });
+}
+function standBoard(c, ROWS, TEAM, NUMS) {   // the board flat and graphic, the creature standing on it (Martin, 2026-11-19: "stop pretending like the units are part of the squares"); a mock-up. st.tilt: how far the board leans away (1 = straight down)
+  const kT = st.tilt ?? 1, T = []; let j = 0;
+  ROWS.forEach((n, r) => { for (let i = 0; i < n; i++, j++) T.push({ x: (4 - n) * W / 2 + i * W, y: r * H * .75, t: TEAM[r][i], n: NUMS[r][i], a: ANIMALS[j % ANIMALS.length], k: j }); });
+  const off = kT < 1 ? (1 - kT) * 7 * H * .75 * .9 : 0, thick = kT < 1 ? 34 * (1 - kT) / .4 : 0;
+  for (const q of T) {   // the base: a slab of the team's toned wood, its front edge showing when tilted
+    const stone = tinted((IMG.mat[st.mat] || IMG.mat.today || {})[q.t], st);
+    if (thick) { c.save(); c.translate(q.x, off + q.y * kT + thick); c.scale(1, kT); hexPath(c, R - 3, 0); c.fillStyle = q.t === 'a' ? '#1d2c40' : '#3b1c18'; c.fill(); c.restore(); }
+    c.save(); c.translate(q.x, off + q.y * kT); c.scale(1, kT); hexPath(c, R - 3, 0); c.clip(); if (stone) c.drawImage(stone, -((q.k * 97) % 200), -((q.k * 61) % 120), 760, 760);
+    const gr = c.createRadialGradient(CX, CY + 60, 20, CX, CY, R); gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(1, 'rgba(0,0,0,.28)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    c.restore(); c.save(); c.translate(q.x, off + q.y * kT); c.scale(1, kT); hexPath(c, R - 3, 0); c.lineWidth = 6 / kT; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); c.restore();
+  }
+  for (const q of T) {   // the creature standing at the middle of its base, its shadow at its feet, the number on a plate at the front
+    const f = IMG.fig[q.a]; if (!f) continue;
+    const cx = q.x + CX, cy = off + (q.y + CY) * kT, hh = H * (st.figH ?? .70), k = st.figK ? st.figK : Math.min(W * .72 / f.width, hh / f.height), w = f.width * k, h = f.height * k;
+    const foot = kT < 1 ? cy + 40 * kT : q.y + H * .74;
+    c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(cx, foot - 4, w * .40, 30 * kT, 0, 0, 2 * Math.PI); c.fill(); c.restore();
+    c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 14; c.shadowOffsetY = 6; c.drawImage(f, cx - w / 2, foot - h * (kT < 1 ? .97 : 1), w, h); c.restore();
+    const py = kT < 1 ? off + (q.y + H * .86) * kT : q.y + H * .83; c.save(); c.beginPath(); c.ellipse(cx, py, 64, 64 * Math.max(kT, .75), 0, 0, 2 * Math.PI); c.fillStyle = q.t === 'a' ? '#2c4a75' : '#6e2a22'; c.fill(); c.lineWidth = 6; c.strokeStyle = 'rgba(236,227,205,.85)'; c.stroke(); c.restore();
+    drawNumeral(c, q.n, cx, py, 74 * Math.max(kT, .8), st, '#ece3cd', 110);
+  }
+}
+function renderHexBoard() {   // the board as played: the diamond of 16 places in rows 1-2-3-4-3-2-1, your den at the bottom, pieces touching
+  for (const [id, k] of [['bWt', 'glyphWt'], ['bDarkA', 'darkA'], ['bDarkB', 'darkB'], ['bSat', 'teamSat'], ['bDim', 'teamDim'], ['bEdge', 'edgeW'], ['bEdgeA', 'edgeA']]) { const el = document.getElementById(id); if (document.activeElement !== el) el.value = st[k] ?? 0; el.oninput = () => { st[k] = +el.value; render(); }; document.getElementById(id + 'v').textContent = st[k] ?? 0; }
+  const ROWS = [1, 2, 3, 4, 3, 2, 1], TEAM = ['bb', 'bb', 'bab', 'abba', 'aba', 'aa', 'a'], NUMS = [[7], [4, 9], [3, 12, 6], [5, 2, 8, 1], [10, 4, 7], [3, 6], [9]];
+  const cv = document.getElementById('hexBoard'), dpr = 2, hpx = Math.max(560, innerHeight - 150), k = hpx / (H + 6 * H * .75 + PAD), wpx = 4 * W * k;
+  cv.width = Math.round(wpx * dpr); cv.height = Math.round(hpx * dpr); cv.style.width = Math.round(wpx) + 'px'; cv.style.height = Math.round(hpx) + 'px';
+  const c = cv.getContext('2d'); c.setTransform(k * dpr, 0, 0, k * dpr, 0, PAD * k * dpr); let j = 0;
+  if (st.own === 'stand') { standBoard(c, ROWS, TEAM, NUMS); return; }
+  ROWS.forEach((n, r) => { for (let i = 0; i < n; i++, j++) { const t = TEAM[r][i], x = (4 - n) * W / 2 + i * W, y = r * H * .75, turn = t === 'b' && (st.own === 'turn' || st.own === 'both');
+    c.save(); if (turn) { c.translate(x + W / 2, y + H / 2); c.rotate(Math.PI); c.translate(-(x + W / 2), -(y + H / 2)); }   // the opponent's tiles face the opponent, as shogi's pieces do
+    token(c, { ...st, num: NUMS[r][i] }, ANIMALS[j % ANIMALS.length], t, x, y, j + 3); c.restore(); } });
+  if (st.own === 'quiet') {   // the board says who holds each region (three tiles meeting at a point, two of three decide); the rims only whisper (trial, 2026-11-19)
+    const T = []; ROWS.forEach((n, r) => { for (let i = 0; i < n; i++) T.push({ x: (4 - n) * W / 2 + i * W + W / 2, y: r * H * .75 + H / 2, t: TEAM[r][i] }); });
+    const adj = (a, b) => Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - W) < 2;
+    for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) for (let d = b + 1; d < T.length; d++) {
+      const A = T[a], B = T[b], D = T[d]; if (!(adj(A, B) && adj(B, D) && adj(A, D))) continue;
+      const blue = [A, B, D].filter(q => q.t === 'a').length, x = (A.x + B.x + D.x) / 3, y = (A.y + B.y + D.y) / 3;
+      c.beginPath(); c.arc(x, y, 46, 0, 2 * Math.PI); c.fillStyle = blue >= 2 ? '#3f74c4' : '#c4483a'; c.fill();
+      c.lineWidth = 9; c.strokeStyle = '#ece3cd'; c.stroke(); }
+  }   // top row first: a head that rises overlaps the row above
+}
+function render() {
+  // one large token
+  let c = big.getContext('2d'), sc = big.width / W; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, big.width, big.height);
+  c.setTransform(sc, 0, 0, sc, 0, PAD * sc); token(c, st, st.animal, st.team, 0, 0, 3);
+  // the board: every animal, both teams, touching; drawn top row first so a head that rises overlaps the row above, as pieces on a table
+  const n = ANIMALS.length, dpr = 2, TS = 128, k = TS / W, wpx = (n * W + W / 2) * k, hpx = (H + H * .75 + PAD) * k;
+  board.width = Math.round(wpx * dpr); board.height = Math.round(hpx * dpr); board.style.width = Math.round(wpx) + 'px';
+  c = board.getContext('2d'); c.setTransform(k * dpr, 0, 0, k * dpr, 0, PAD * k * dpr);
+  const NUMS = [[0, 1, 2, 3, 4, 5, 6], [7, 8, 9, 12, 1, 4, 10]];   // every digit at least once, and two-digit numbers
+  ['b', 'a'].forEach((t, r) => ANIMALS.forEach((a, i) => token(c, { ...st, num: NUMS[r][i] }, a, t, i * W + (r ? W / 2 : 0), r * H * .75, i + 7 * r)));
+  renderDigitRow();
+  document.getElementById('fillv').textContent = Math.round(st.fill) + '%'; document.getElementById('glyphWtv').textContent = st.glyphWt; document.getElementById('fiveTopv').textContent = st.fiveTop + '°'; document.getElementById('fiveLock').checked = st.fiveLock !== false; document.getElementById('fiveBotv').textContent = st.fiveBot + '°'; document.getElementById('glyphWv').textContent = st.glyphW;
+  document.getElementById('vals').textContent = `The frame: a 3D model of the wooden piece at rim 80, rendered per team`;
+  for (const [id, key] of [['team', 'team'], ['animal', 'animal'], ['glyphSet', 'glyphSet'], ['seven', 'seven']]) for (const b of document.querySelectorAll(`#${id} button`)) b.setAttribute('aria-pressed', String(b.dataset.v === String(st[key])));
+  document.getElementById('fontView').hidden = st.view !== 'fonts'; document.getElementById('digitView').hidden = st.view !== 'digits'; document.getElementById('fiveView').hidden = st.view !== 'five'; document.getElementById('tuneView').hidden = st.view !== 'tune'; if (st.view === 'tune') renderTune(); document.getElementById('toolView').hidden = st.view !== 'tool';
+  if (st.view === 'digits') {   // the faces still in, each with a bin; binned ones are kept in the settings (st.binned), so they stay out
+    const live = DIGIT_FONTS.filter(([f]) => !(st.binned || []).includes(f)), box = document.getElementById('digitRows');
+    if (box.dataset.k !== live.map(([f]) => f).join()) {
+      box.dataset.k = live.map(([f]) => f).join();
+      box.innerHTML = live.map(([f]) => `<div class="drow"><h2>${f.replace(/_/g, ' ')} <button type="button" class="bin" data-f="${f}" aria-label="Bin ${f.replace(/_/g, ' ')}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg></button></h2><img src="flat_a/${f}.webp" alt="${f} 0 to 9"></div>`).join('') + `<p class="hint">${(st.binned || []).length} binned. <button type="button" class="tb" id="unbin">Bring them back</button></p>`;
+      for (const b of box.querySelectorAll('.bin')) b.onclick = () => { st.binned = [...(st.binned || []), b.dataset.f]; document.getElementById('fonts').innerHTML = ''; render(); };
+      document.getElementById('unbin').onclick = () => { st.binned = []; document.getElementById('fonts').innerHTML = ''; render(); };
+    }
+  }
+  for (const b of document.querySelectorAll('#view button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.view));
+  if (st.view === 'fonts') renderFonts();
+  document.getElementById('boardView').hidden = st.view !== 'board';
+  for (const b of document.querySelectorAll('#own button')) { b.setAttribute('aria-pressed', String(b.dataset.v === (st.own || 'rim'))); b.onclick = () => { st.own = b.dataset.v; render(); }; }
+  if (st.view === 'board') renderHexBoard();
+  try { localStorage.setItem('rim22', JSON.stringify(st)); } catch (e) {}
+  saveSoon();
+}
+let db = null, tm = 0;
+function saveSoon() { clearTimeout(tm); tm = setTimeout(() => { if (db) db.collection('settings').doc('current').set({ ...st, at: new Date().toISOString() }).catch(() => {}); }, 800); }
+document.getElementById('fiveLock').onchange = e => { st.fiveLock = e.target.checked; if (!st.fiveLock) st.fiveStemAt = st.fiveBot; render(); };
+for (const id of ['glyphWt', 'glyphW', 'fiveTop', 'fiveBot']) { const el = document.getElementById(id); el.value = st[id]; el.oninput = () => { st[id] = +el.value; render(); }; }
+{ const el = document.getElementById('fill'); el.value = st.fill; el.oninput = () => { st.fill = +el.value; render(); }; }
+const WOODS = MATS.filter(([k]) => ['wood_grain', 'wood_weathered'].includes(k));   // the woods still in the running
+if (!WOODS.some(([k]) => k === st.mat)) st.mat = 'wood_grain';
+document.getElementById('animal').innerHTML = ANIMALS.map(a => `<button type="button" data-v="${a}">${a[0].toUpperCase() + a.slice(1)}</button>`).join('');
+for (const [id, key] of [['team', 'team'], ['animal', 'animal'], ['view', 'view'], ['glyphSet', 'glyphSet'], ['seven', 'seven']]) for (const b of document.querySelectorAll(`#${id} button`)) b.onclick = () => { st[key] = b.dataset.v; render(); };
+document.getElementById('reset').onclick = () => { st = { ...st, fill: DEF.fill }; document.getElementById('fill').value = st.fill; render(); };
+
+(async () => {
+  const [sa, sb, ...rest] = await Promise.all([load('stone_a.webp'), load('stone_b.webp'), ...ANIMALS.map(a => load(`fig/${a}.webp`)), ...[...Array(10).keys()].map(n => load(`digit/${n}.webp`))]);
+  IMG.mat.today = { a: sa, b: sb }; for (const t of ['a', 'b']) HUE[t] = meanHsl(IMG.mat.today[t]); ANIMALS.forEach((a, i) => IMG.fig[a] = rest[i]); IMG.dig = rest.slice(ANIMALS.length);
+  { let y0 = 1e9, y1 = -1; for (const im of IMG.dig) { if (!im) continue; const k = document.createElement('canvas'); k.width = im.width; k.height = im.height; const x = k.getContext('2d'); x.drawImage(im, 0, 0);
+      const a = x.getImageData(0, 0, im.width, im.height).data; for (let y = 0; y < im.height; y++) for (let xx = 0; xx < im.width; xx++) if (a[(y * im.width + xx) * 4 + 3] > 76) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); break; } }
+    if (y1 > y0) IMG.ink = { y0, y1 }; }   // the digits' ink, measured, so a new font fills the hexagon the same
+  { const e = await Promise.all(['outer_a', 'outer_b', 'inner_a', 'inner_b'].map(k => load(`edge_${k}.webp`))); if (e[0]) IMG.edge = { outer: { a: e[0], b: e[1] }, inner: { a: e[2], b: e[3] } }; }
+  IMG.scene.lion = await load('scene_lion.webp');
+  { const e = await Promise.all(['inner2_a', 'inner2_b', 'joint2_a', 'joint2_b'].map(k => load(`edge_${k}.webp`))); if (e[0]) IMG.edge2 = { inner: { a: e[0], b: e[1] }, joint: { a: e[2], b: e[3] } }; }
+  for (const v of ['_m']) { const [a, b] = await Promise.all([load(`frame${v}_a.webp`), load(`frame${v}_b.webp`)]); if (a) IMG.frame[v] = { a, b }; }
+  for (const n of ['slate', 'pewter', 'bone', 'ebony']) IMG.piece[n] = await load(`piece_${n}.webp`);
+  IMG.digDark = IMG.dig.map(im => { if (!im) return im; const k = document.createElement('canvas'); k.width = im.width; k.height = im.height; const x = k.getContext('2d');
+    x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#26231f'; x.fillRect(0, 0, k.width, k.height); return k; });   // dark digits for the light pieces, no canvas filter
+  await Promise.all(MATS.filter(([k]) => k !== 'today').map(async ([k]) => { const [a, b] = await Promise.all([load(`mat/${k}_a.webp`), load(`mat/${k}_b.webp`)]); IMG.mat[k] = { a, b }; }));
+  await Promise.all(DIGIT_FONTS.map(async ([f]) => { const [a, b] = await Promise.all([load(`flat_a/${f}.webp`), load(`flat_b/${f}.webp`)]); if (a) IMG.rows[f] = { a, b }; }));
+  big.height = Math.round((H + PAD) * big.width / W); render();
+  db = await window.claude?.use?.('db').catch(() => null) ?? null;
+})();
+</script>

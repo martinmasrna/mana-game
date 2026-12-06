@@ -31,7 +31,7 @@ const say = (ok, msg) => { if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL '
   say(worst < 2000, `Expert page settings: ${n} decisions, slowest ${worst} ms`);
 }
 {
-  const PUP = '/Users/martin/Work/fun/animal-kingdom/game/animal_kingdom/web/test/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+  const PUP = '/Users/martin/Work/fun/mana-game/animal_kingdom/web/test/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
   const CHROME = process.env.HOME + '/.cache/puppeteer/chrome/mac_arm-157.0.8103.38/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
   if (!existsSync(PUP) || !existsSync(CHROME)) say(false, 'puppeteer or Chrome for Testing not found');
   else {

@@ -22,7 +22,7 @@ let fails = 0;
   console.log(`engine: 30 full games, ${fails} problems`);
 }
 const secs = +(process.argv[2] || 40);
-const pup = await import('/Users/martin/Work/fun/animal-kingdom/game/animal_kingdom/web/test/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js');
+const pup = await import('/Users/martin/Work/fun/mana-game/animal_kingdom/web/test/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js');
 const browser = await pup.default.launch({ headless: true, executablePath: process.env.HOME + '/.cache/puppeteer/chrome/mac_arm-157.0.8103.38/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' });
 mkdirSync(new URL('shots/', import.meta.url), { recursive: true });
 const errors = [];

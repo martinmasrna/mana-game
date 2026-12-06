@@ -1,0 +1,177 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Card Tuning</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Fira+Sans+Condensed:wght@500;600;700&display=swap">
+<style>
+  /* The opening card of ../details, its details settled (Martin, 2026-11-22), with dials for what is left to tune by eye. */
+  :root { --bg: #171513; --panel: #24211e; --line: #3a3530; --fg: #f0e8da; --mute: #a89c8a; --on: #3f7fc4; --on-fg: #f6faff; --acc: #d39a17; color-scheme: dark;
+    --paper: #d9d9d9; --ink: #1b1b1b;
+    --ui: 'Fira Sans Condensed', 'Avenir Next Condensed', 'Helvetica Neue', Arial, sans-serif; }
+  html { overflow-x: hidden; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.3 var(--ui); padding: 12px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); }
+  .app { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 28px; align-items: start; }
+  @media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr); } }
+  .left { --W: min(460px, calc((100vh - 110px) / 1.6), calc((100vw - 32px) / 1.38)); position: sticky; top: 12px; }
+  @media (max-width: 900px) { .left { position: static; } }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bar + .bar { margin-top: 4px; }
+  button { font: 600 13px/1 var(--ui); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: var(--on-fg); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .stage { padding: calc(var(--W) * .17) calc(var(--W) * .17) calc(var(--W) * .03); width: fit-content; overflow: clip; }
+  #big .c { cursor: pointer; }
+  .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 8px 28px; padding-top: 8px; }
+  .dial { display: grid; grid-template-columns: 150px minmax(0, 1fr) 3.2em; gap: 10px; align-items: center; min-width: 0; }
+  .dial label { color: var(--mute); }
+  .dial input { width: 100%; margin: 0; accent-color: var(--acc); }
+  .dial.col { grid-template-columns: 150px minmax(0, 1fr); } .sw, .sw span { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .sw input { width: 44px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  .sw button { width: 28px; height: 28px; padding: 0; border-radius: 50%; } .sw button[aria-pressed="true"] { outline: 2px solid var(--fg); outline-offset: 2px; border-color: transparent; }
+  .dial output { font-variant-numeric: tabular-nums; text-align: right; }
+  .vals { display: flex; gap: 8px; align-items: stretch; margin-top: 14px; flex-wrap: wrap; }
+  .vals textarea { flex: 1 1 300px; min-width: 0; resize: none; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; font: 12px/1.4 ui-monospace, Menlo, monospace; padding: 6px 8px; height: 3.2em; }
+  h2 { font: 600 12px/1 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); margin: 20px 0 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 26px 28px; padding: 20px 20px 4px; overflow: clip; }
+  .hand { height: 150px; overflow: hidden; display: flex; justify-content: safe center; gap: 0; padding-top: 30px; margin-top: 4px; border-bottom: 2px solid var(--line); }
+  /* the fan: the whole hand lies on one circle about a point far below its middle; fan() gives each card its place and turn on it; a hovered card stands straight */
+  .hand .c { margin-left: var(--h-gap, 10px); rotate: var(--rot, 0deg); translate: var(--dx, 0px) var(--dy, 0px); } .hand .c:first-child { margin-left: 0; }
+  .hand .c:hover { rotate: 0deg; translate: var(--dx, 0px) 0; z-index: 9; }
+
+  /* ---- the card (../details/template.html); every length in --w, the card's width ---- */
+  .c { position: relative; flex: none; width: var(--w); height: calc(var(--w) * 1.38); --bd: var(--t-bd); --frame: var(--t-frame); }
+  .face { position: absolute; inset: 0; border-radius: calc(var(--w) * .07); background: var(--frame); clip-path: inset(-40% -25% 0 -25% round 0 0 calc(var(--w) * .07) calc(var(--w) * .07)); }
+  .win { position: absolute; inset: calc(var(--w) * var(--bd)); border-radius: calc(var(--w) * (.07 - var(--bd) * .6)); overflow: hidden; }
+  .bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 34%, #7c7c7c, #555 58%, #333); }
+  .win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 62%, rgba(0,0,0,.7) 97%); }
+  .fig { position: absolute; max-width: none; height: calc(var(--w) * 1.02); width: calc(var(--w) * 1.02 * var(--a)); left: calc(var(--w) * (.5 - .51 * var(--a))); top: calc(var(--w) * .14); transform-origin: 50% 100%; transition: transform .2s cubic-bezier(.3,.7,.4,1); pointer-events: none; }
+  .win .fig { left: calc(var(--w) * (.5 - var(--bd) - .51 * var(--a))); top: calc(var(--w) * (.14 - var(--bd))); }
+  .fig.out { clip-path: inset(0 0 72% 0); }
+  .txt { position: absolute; left: calc(var(--w) * var(--bd)); right: calc(var(--w) * var(--bd)); bottom: calc(var(--w) * var(--bd)); height: calc(var(--w) * .6); box-sizing: border-box; padding: calc(var(--w) * .2) calc(var(--w) * .07) calc(var(--w) * .03);
+    display: flex; align-items: center; justify-content: center; text-align: center; background: var(--paper); border-radius: 50% 50% calc(var(--w) * .05) calc(var(--w) * .05) / calc(var(--w) * .1) calc(var(--w) * .1) calc(var(--w) * .05) calc(var(--w) * .05);
+    transform: translateY(106%); transition: transform .2s cubic-bezier(.3,.7,.4,1); }
+  .txt p { margin: 0; font: 500 calc(var(--w) * .08)/1.2 var(--ui); color: var(--ink); } .txt p b { font-weight: 700; }
+  .notext .txt { display: none; }
+  .nm { position: absolute; z-index: 3; left: calc(var(--w) * .09); right: calc(var(--w) * .09); bottom: calc(var(--w) * .07); height: calc(var(--w) * .15); display: grid; place-items: center; transition: bottom .2s cubic-bezier(.3,.7,.4,1); }
+  .nm b { font: 600 calc(var(--w) * .125)/1 'Barlow Condensed', sans-serif; white-space: nowrap; color: #f2f2f2; text-shadow: 0 calc(var(--w) * .012) calc(var(--w) * .02) #000, 0 0 calc(var(--w) * .05) rgba(0,0,0,.8); }
+  /* read (open): the parchment rises, the name moves to the seam in ink, the creature steps back */
+  .open .c:not(.notext) .txt, .c.hov:not(.notext):hover .txt { transform: none; }
+  .open .c:not(.notext) .fig, .c.hov:not(.notext):hover .fig { transform: translateY(calc(var(--w) * -.34)) scale(.82); }
+  .open .c:not(.notext) .nm, .c.hov:not(.notext):hover .nm { bottom: calc(var(--w) * .42); }
+  .open .c:not(.notext) .nm b, .c.hov:not(.notext):hover .nm b { color: var(--ink); text-shadow: none; }
+  /* the legendary: a lighter border */
+  .legend { --frame: #f2f2f2; } .legend .face { box-shadow: inset 0 0 0 calc(var(--w) * var(--bd) * 2.5) #f2f2f2; }
+  /* the two marks: cost, a gold hexagon on the top-left corner; strength, a stone tile on the top-right; both overhanging, mirrored; both digits cream */
+  .cost, .str { position: absolute; z-index: 5; top: calc(var(--w) * var(--t-my) * -1); width: calc(var(--w) * var(--t-ns)); aspect-ratio: 1; display: grid; place-items: center; filter: drop-shadow(0 calc(var(--w) * .015) calc(var(--w) * .02) rgba(0,0,0,.5)); }
+  .cost { left: calc(var(--w) * var(--t-mx) * -1); } .str { right: calc(var(--w) * var(--t-mx) * -1); }
+  .cost i, .str i { position: absolute; inset: 0; } 
+  .cost i { background: var(--t-gold); clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%); }
+  /* the digits are Martin's numerals drawn as strokes (num()): the dark outline is the same stroke, wider, under the cream one */
+  .cost svg, .str svg { position: relative; width: var(--t-dg); overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; } .dgo { stroke: #14110e; } .dgi { stroke: #ece3cd; }
+  .str i { background: var(--t-stone); clip-path: polygon(var(--t-cut) 0, calc(100% - var(--t-cut)) 0, 100% var(--t-cut), 100% calc(100% - var(--t-cut)), calc(100% - var(--t-cut)) 100%, var(--t-cut) 100%, 0 calc(100% - var(--t-cut)), 0 var(--t-cut)); }
+  @media (prefers-reduced-motion: reduce) { .fig, .txt, .nm { transition: none; } }
+</style>
+
+<div class="app" id="app">
+  <div class="left">
+    <div class="bar" id="state"><button data-open="0">at rest</button><button data-open="1">read (open)</button></div>
+    <div class="bar" id="pick"></div>
+    <div class="stage" id="big"></div>
+  </div>
+  <div class="right">
+    <div class="dials" id="dials"></div>
+    <div class="vals"><textarea id="vals" readonly spellcheck="false" aria-label="Values"></textarea><button id="copy">Copy</button><button id="reset">Reset to defaults</button></div>
+    <h2>Collection size</h2><div class="row" id="grid"></div>
+    <h2>In a hand</h2><div class="hand" id="hand"></div>
+  </div>
+</div>
+
+<script>
+const CARDS = {
+  young_rhino: ['Young Rhino', 'Roar: remove all adjacent enemies with strength 3 or less.', 4, 6, 0, [400, 400]],
+  djinn_burn: ['Burn Djinn', 'Costs 1 less for each food your opponent lost this turn.', 12, 10, 0, [400, 400]],
+  warlord_legend: ['Gorrak One-Eye', 'Hungry. Roar: give an adjacent enemy -7 strength.', 7, 7, 1, [400, 342]],
+  wisp_5: ['Wisp 5', '', 5, 10, 0, [400, 416]],
+  young_albatross: ['Young Albatross', 'Flight. Roar: remove all adjacent enemies with strength 2 or less.', 4, 2, 0, [400, 400]],
+  bird_egg: ['Bird Egg', 'Fall: add two [Flight 1] to your hand.', 1, 1, 0, [400, 436]],
+  cantrip_2: ['Cantrip 2', 'Roar: draw a card.', 2, 2, 0, [400, 400]],
+};   // from ../../rig/fixture.json; figure sizes from game/animal_kingdom/web/static/hex/figs.js
+const BIG = ['young_rhino', 'djinn_burn', 'warlord_legend', 'wisp_5', 'young_albatross'];
+const HAND = ['bird_egg', 'cantrip_2', 'young_rhino', 'wisp_5', 'warlord_legend', 'djinn_burn', 'young_albatross'];
+// [key, label, min, max, step, default]; lengths in % of the card's width; the defaults are ../details/template.html
+const DIALS = [
+  ['markOut', 'Marks: sideways', -6, 16, .5, 6],
+  ['markUp', 'Marks: up', -6, 16, .5, 6],
+  ['markSize', 'Marks: size', 18, 45, .5, 33],
+  ['digitSize', 'Digit size', 60, 150, 1, 112],
+  ['digitWeight', 'Digit stroke weight', 80, 220, 1, 100],
+  ['costEdge', 'Digits: dark outline', 0, 2, .01, .3],
+  ['tileCut', 'Tile corners cut', 0, 40, 1, 22],
+  ['border', 'Border thickness', 0, 4, .1, 1.2],
+  ['borderLight', 'Border lightness', 20, 95, 1, 61],
+  ['handCards', 'Hand: cards', 3, 10, 1, 7],
+  ['handWidth', 'Hand: card width', 70, 130, 1, 100],
+  ['handGap', 'Hand: gap (overlap below 0)', -50, 24, 1, 10],
+  ['handAngle', 'Hand: fan angle, whole hand', 0, 50, .5, 0],
+];
+// the two marks' colours: a picker each, and a few to start from (Martin, 2026-11-23: "we can just choose different color"); [key, label, default, presets]
+const COLORS = [['costColor', 'Cost mark colour', '#2f86d8', ['#2f86d8', '#5aa9e6', '#1f5fae', '#d39a17', '#8a5cd0', '#2f9e77']],
+  ['strColor', 'Strength mark colour', '#2a2622', ['#2a2622', '#4a4540', '#7a2f24', '#5b3a1e', '#39424e', '#e6dcc6']]];
+const DEF = { ...Object.fromEntries(DIALS.map(d => [d[0], d[5]])), ...Object.fromEntries(COLORS.map(c => [c[0], c[2]])) }, KEY = 'cardtune1';
+let S = { ...DEF }, OPEN = false, CUR = BIG[0];
+try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const d of DIALS) if (typeof v[d[0]] === 'number') S[d[0]] = v[d[0]]; for (const c of COLORS) if (/^#[0-9a-f]{6}$/i.test(v[c[0]] || '')) S[c[0]] = v[c[0]]; if (BIG.includes(v.card)) CUR = v.card; OPEN = !!v.open; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, card: CUR, open: OPEN })); } catch (e) {} };
+const $ = id => document.getElementById(id), esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const rules = t => esc(t || '').replace(/\b(Roar|Flight|Armor|Stealth|Spikes|Poison|Hungry|Scout|Fall|Death)\b( \d+)?[:.]?/g, '<b>$&</b>');
+// Martin's numerals as stroke paths [d, stroke width], from assets/hex/num/N.svg (viewBox -1 -.6 2 1.2). `edge` is the outline's thickness in % of the card's width,
+// turned into the drawing's own units through the digit's width on the card; the weight dial thickens the stroke itself.
+const NUMS = {"1":[["M-0.1986 -0.1259L0.1054 -0.43L0.1054 0.43",0.14]],"2":[["M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43",0.14]],"4":[["M-0.0217 -0.43L-0.2568 0.1376L0.2712 0.1376M0.1234 -0.0258L0.1234 0.43",0.14]],"5":[["M0.1897 -0.43L-0.1812 -0.43L-0.1812 -0.0104L-0.1683 -0.0104L-0.1683 -0.0104A0.22 0.258 0 0 1 0.2065 0.1945A0.22 0.258 0 0 1 -0.1929 0.32",0.14]],"6":[["M0.2351 0.2064A0.22 0.2236 0 0 1 -0.0949 0.4A0.22 0.2236 0 0 1 -0.0949 0.0128A0.22 0.2236 0 0 1 0.2351 0.2064M-0.2049 0.2064L-0.2049 -0.21L-0.2049 -0.21A0.22 0.22 0 0 1 0.2057 -0.32",0.14]],"7":[["M-0.2528 -0.43L0.1872 -0.43L-0.0856 0.43M-0.1747 0.0172L0.2301 0.0172",0.14]],"10":[["M-0.5205 -0.1209L-0.2286 -0.4128L-0.2286 0.4128",0.1344],["M0.0242 -0.2016L0.0242 -0.2016A0.2112 0.2112 0 0 1 0.2354 -0.4128A0.2112 0.2112 0 0 1 0.4466 -0.2016L0.4466 0.2016L0.4466 0.2016A0.2112 0.2112 0 0 1 0.2354 0.4128A0.2112 0.2112 0 0 1 0.0242 0.2016Z",0.1344]],"12":[["M-0.5165 -0.1209L-0.2246 -0.4128L-0.2246 0.4128",0.1344],["M0.0139 -0.194A0.2112 0.2188 0 0 1 0.2969 -0.3998A0.2112 0.2188 0 0 1 0.3875 -0.0541L0.0139 0.4128L0.4574 0.4128",0.1344]]};
+function num(n, edge) { const k = S.digitWeight / 100, e = edge ? edge * 2 / (S.markSize / 100 * S.digitSize) : 0, g = (c, x) => `<g class="${c}">${NUMS[n].map(([d, w]) => `<path d="${d}" stroke-width="${(w * k + x).toFixed(4)}"/>`).join('')}</g>`;
+  return `<svg viewBox="-1 -.6 2 1.2" role="img" aria-label="${n}">${e ? g('dgo', 2 * e) : ''}${g('dgi', 0)}</svg>`; }
+const marks = id => `<div class="cost" data-n="${CARDS[id][2]}"><i></i>${num(CARDS[id][2], S.costEdge)}</div><div class="str" data-n="${CARDS[id][3]}"><i></i>${num(CARDS[id][3], S.costEdge)}</div>`;
+function redigit() { for (const m of document.querySelectorAll('.cost, .str')) m.lastElementChild.outerHTML = num(+m.dataset.n, S.costEdge); }
+function card(id, w, hov) { const [name, text, cost, str, leg, f] = CARDS[id], fig = k => `<img class="fig${k}" src="assets/hex/fig/${id}.webp" alt="" draggable="false">`;
+  return `<div class="c${leg ? ' legend' : ''}${text ? '' : ' notext'}${hov ? ' hov' : ''}" style="--w:${w};--a:${(f[0] / f[1]).toFixed(4)}"><div class="face"><div class="win"><i class="bg"></i>${fig('')}</div>${fig(' out')}`
+    + `<div class="txt"><p>${rules(text)}</p></div><div class="nm"><b>${esc(name)}</b></div></div>${marks(id)}</div>`; }
+function fit() { for (const b of document.querySelectorAll('.nm b')) { b.style.fontSize = ''; const room = b.parentElement.clientWidth * .94, w = b.offsetWidth; if (room > 0 && w > room) b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * room / w + 'px'; } }
+const r = (v, s) => +(Math.round(v / s) * s).toFixed(3);
+function apply() {
+  $('app').style.setProperty('--h-gap', S.handGap + 'px');
+  if (typeof drawHand === 'function') { if (apply.n !== S.handCards || apply.w !== S.handWidth) { apply.n = S.handCards; apply.w = S.handWidth; drawHand(); } else fan(); }
+  const st = $('app').style, p = k => S[k] / 100;
+  st.setProperty('--t-mx', p('markOut')); st.setProperty('--t-my', p('markUp')); st.setProperty('--t-ns', p('markSize'));
+  st.setProperty('--t-dg', S.digitSize + '%'); st.setProperty('--t-cut', S.tileCut + '%');
+  st.setProperty('--t-gold', S.costColor); st.setProperty('--t-stone', S.strColor);
+  for (const k of COLORS) { $('c-' + k[0]).value = S[k[0]]; for (const b of $('p-' + k[0]).children) b.setAttribute('aria-pressed', String(b.dataset.v === S[k[0]])); }
+  st.setProperty('--t-bd', p('border')); st.setProperty('--t-frame', `hsl(0 0% ${S.borderLight}%)`);
+  for (const [k, , , , s] of DIALS) { $('d-' + k).value = S[k]; $('o-' + k).value = r(S[k], s); }
+  redigit();
+  $('vals').value = JSON.stringify(S);
+  save();
+}
+function draw() {
+  $('app').classList.toggle('open', OPEN);
+  for (const b of $('state').children) b.setAttribute('aria-pressed', String((b.dataset.open === '1') === OPEN));
+  $('pick').innerHTML = BIG.map(id => `<button data-card="${id}" aria-pressed="${id === CUR}">${esc(CARDS[id][0])}</button>`).join('');
+  $('big').innerHTML = card(CUR, 'var(--W)', false);
+  save(); fit();
+}
+$('dials').innerHTML = DIALS.map(([k, label, mn, mx, s]) => `<div class="dial"><label for="d-${k}">${label}</label><input type="range" id="d-${k}" data-k="${k}" min="${mn}" max="${mx}" step="${s}"><output id="o-${k}" for="d-${k}"></output></div>`).join('');
+$('dials').insertAdjacentHTML('beforeend', COLORS.map(([k, label, , pre]) => `<div class="dial col"><label for="c-${k}">${label}</label><span class="sw"><input type="color" id="c-${k}" data-c="${k}"><span id="p-${k}">${pre.map(v => `<button data-c="${k}" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`).join('')}</span></span></div>`).join(''));
+$('grid').innerHTML = BIG.map(id => card(id, '112px', true)).join('');
+const HAND10 = [...HAND, 'bird_egg', 'young_rhino', 'cantrip_2'];
+function drawHand() { const n = S.handCards, el = $('hand'); el.innerHTML = HAND10.slice(0, n).map(id => card(id, S.handWidth + 'px', true)).join('');
+  fan(); }
+// handAngle is the turn from the first card to the last. The cards' centres sit on a circle whose centre is straight below the middle of the hand
+// (the middle card, or between the middle two), at the radius that keeps their spacing; each card is turned to face out from that centre.
+function fan() { const cs = [...$('hand').children], n = cs.length, step = S.handWidth + S.handGap, t = n > 1 ? S.handAngle / (n - 1) * Math.PI / 180 : 0, R = t ? step / t : 0;
+  cs.forEach((c, i) => { const k = i - (n - 1) / 2, a = k * t;
+    c.style.setProperty('--rot', (a * 180 / Math.PI).toFixed(2) + 'deg'); c.style.setProperty('--dx', (t ? R * Math.sin(a) - k * step : 0).toFixed(1) + 'px'); c.style.setProperty('--dy', (t ? R * (1 - Math.cos(a)) : 0).toFixed(1) + 'px'); }); }
+drawHand();
+$('dials').addEventListener('input', e => { const k = e.target.dataset.k, c = e.target.dataset.c; if (k) S[k] = +e.target.value; else if (c) S[c] = e.target.value; else return; apply(); });
+$('dials').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { S[b.dataset.c] = b.dataset.v; apply(); } });
+document.addEventListener('click', e => { const o = e.target.closest('[data-open]'), c = e.target.closest('[data-card]');
+  if (o) OPEN = o.dataset.open === '1'; else if (c) CUR = c.dataset.card; else if (e.target.closest('#big .c')) OPEN = !OPEN; else return; draw(); });
+$('reset').addEventListener('click', () => { S = { ...DEF }; apply(); fit(); });
+$('copy').addEventListener('click', e => { const b = e.currentTarget, done = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Copy'; }, 1200); }, sel = () => { $('vals').focus(); $('vals').select(); };
+  try { navigator.clipboard.writeText($('vals').value).then(() => done('Copied'), () => { sel(); done('Selected'); }); } catch (err) { sel(); done('Selected'); } });
+apply(); draw(); document.fonts.ready.then(fit);
+</script>

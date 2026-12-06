@@ -1,0 +1,442 @@
+{
+ "wisp_1": {
+  "id": "wisp_1",
+  "name": "Wisp 1",
+  "text": "",
+  "cost": 1,
+  "str": 2,
+  "rarity": "common"
+ },
+ "wisp_2": {
+  "id": "wisp_2",
+  "name": "Wisp 2",
+  "text": "",
+  "cost": 2,
+  "str": 4,
+  "rarity": "common"
+ },
+ "wisp_3": {
+  "id": "wisp_3",
+  "name": "Wisp 3",
+  "text": "",
+  "cost": 3,
+  "str": 6,
+  "rarity": "common"
+ },
+ "wisp_4": {
+  "id": "wisp_4",
+  "name": "Wisp 4",
+  "text": "",
+  "cost": 4,
+  "str": 8,
+  "rarity": "common"
+ },
+ "wisp_5": {
+  "id": "wisp_5",
+  "name": "Wisp 5",
+  "text": "",
+  "cost": 5,
+  "str": 10,
+  "rarity": "common"
+ },
+ "wisp_6": {
+  "id": "wisp_6",
+  "name": "Wisp 6",
+  "text": "",
+  "cost": 6,
+  "str": 12,
+  "rarity": "common"
+ },
+ "djinn_hand": {
+  "id": "djinn_hand",
+  "name": "Hand Djinn",
+  "text": "Costs 1 less for each card in your hand.",
+  "cost": 12,
+  "str": 10,
+  "rarity": "common"
+ },
+ "djinn_ally": {
+  "id": "djinn_ally",
+  "name": "Ally Djinn",
+  "text": "Costs 1 less for each ally.",
+  "cost": 12,
+  "str": 10,
+  "rarity": "common"
+ },
+ "djinn_combo": {
+  "id": "djinn_combo",
+  "name": "Combo Djinn",
+  "text": "Costs 2 less for each card you played this turn.",
+  "cost": 12,
+  "str": 10,
+  "rarity": "common"
+ },
+ "djinn_region": {
+  "id": "djinn_region",
+  "name": "Region Djinn",
+  "text": "Costs 3 less for each region you control.",
+  "cost": 12,
+  "str": 10,
+  "rarity": "common"
+ },
+ "hunter_3": {
+  "id": "hunter_3",
+  "name": "Hunter 2",
+  "text": "Roar: give an adjacent enemy -2 strength.",
+  "cost": 2,
+  "str": 2,
+  "rarity": "common"
+ },
+ "hunter_5": {
+  "id": "hunter_5",
+  "name": "Hunter 4",
+  "text": "Roar: give an adjacent enemy -4 strength.",
+  "cost": 4,
+  "str": 4,
+  "rarity": "common"
+ },
+ "hunter_7": {
+  "id": "hunter_7",
+  "name": "Hunter 6",
+  "text": "Roar: give an adjacent enemy -6 strength.",
+  "cost": 6,
+  "str": 6,
+  "rarity": "common"
+ },
+ "hunter_6": {
+  "id": "hunter_6",
+  "name": "Hunter 5",
+  "text": "Roar: give an adjacent enemy -5 strength.",
+  "cost": 5,
+  "str": 5,
+  "rarity": "common"
+ },
+ "hunter_4": {
+  "id": "hunter_4",
+  "name": "Hunter 3",
+  "text": "Roar: give an adjacent enemy -3 strength.",
+  "cost": 3,
+  "str": 3,
+  "rarity": "common"
+ },
+ "hunter_2": {
+  "id": "hunter_2",
+  "name": "Hunter 1",
+  "text": "Roar: give an adjacent enemy -1 strength.",
+  "cost": 1,
+  "str": 1,
+  "rarity": "common"
+ },
+ "giant_hunter": {
+  "id": "giant_hunter",
+  "name": "Big Game Hunter",
+  "text": "Roar: remove an adjacent enemy.",
+  "cost": 5,
+  "str": 2,
+  "rarity": "common"
+ },
+ "warlord_legend": {
+  "id": "warlord_legend",
+  "name": "Gorrak One-Eye",
+  "text": "Hungry. Roar: give an adjacent enemy -7 strength.",
+  "cost": 7,
+  "str": 7,
+  "rarity": "legendary"
+ },
+ "raider_legend": {
+  "id": "raider_legend",
+  "name": "Leeroy",
+  "text": "Double strength when raiding.",
+  "cost": 3,
+  "str": 5,
+  "rarity": "legendary"
+ },
+ "sage_legend": {
+  "id": "sage_legend",
+  "name": "Sage",
+  "text": "Roar: reduce the cost of your hero power by 1.",
+  "cost": 5,
+  "str": 3,
+  "rarity": "legendary"
+ },
+ "flight_1": {
+  "id": "flight_1",
+  "name": "Flight 1",
+  "text": "Flight.",
+  "cost": 1,
+  "str": 1,
+  "rarity": "common"
+ },
+ "flight_2": {
+  "id": "flight_2",
+  "name": "Flight 2",
+  "text": "Flight.",
+  "cost": 2,
+  "str": 2,
+  "rarity": "common"
+ },
+ "flight_3": {
+  "id": "flight_3",
+  "name": "Flight 3",
+  "text": "Flight.",
+  "cost": 3,
+  "str": 3,
+  "rarity": "common"
+ },
+ "flight_5": {
+  "id": "flight_5",
+  "name": "Flight 5",
+  "text": "Flight.",
+  "cost": 5,
+  "str": 5,
+  "rarity": "common"
+ },
+ "hungry_1": {
+  "id": "hungry_1",
+  "name": "Hungry 1",
+  "text": "Hungry.",
+  "cost": 1,
+  "str": 2,
+  "rarity": "common"
+ },
+ "hungry_3": {
+  "id": "hungry_3",
+  "name": "Hungry 3",
+  "text": "Hungry.",
+  "cost": 3,
+  "str": 5,
+  "rarity": "common"
+ },
+ "spikes_1": {
+  "id": "spikes_1",
+  "name": "Spikes 1",
+  "text": "Spikes.",
+  "cost": 1,
+  "str": 1,
+  "rarity": "common"
+ },
+ "spikes_3": {
+  "id": "spikes_3",
+  "name": "Spikes 3",
+  "text": "Spikes.",
+  "cost": 3,
+  "str": 3,
+  "rarity": "common"
+ },
+ "spikes_5": {
+  "id": "spikes_5",
+  "name": "Spikes 5",
+  "text": "Spikes.",
+  "cost": 5,
+  "str": 5,
+  "rarity": "common"
+ },
+ "cantrip_2": {
+  "id": "cantrip_2",
+  "name": "Cantrip 2",
+  "text": "Roar: draw a card.",
+  "cost": 2,
+  "str": 2,
+  "rarity": "common"
+ },
+ "cantrip_3": {
+  "id": "cantrip_3",
+  "name": "Cantrip 3",
+  "text": "Roar: draw a card.",
+  "cost": 3,
+  "str": 3,
+  "rarity": "common"
+ },
+ "cantrip_4": {
+  "id": "cantrip_4",
+  "name": "Cantrip 4",
+  "text": "Roar: draw a card.",
+  "cost": 4,
+  "str": 5,
+  "rarity": "common"
+ },
+ "death_draw_1": {
+  "id": "death_draw_1",
+  "name": "Death Draw 1",
+  "text": "Death: draw a card.",
+  "cost": 1,
+  "str": 1,
+  "rarity": "common"
+ },
+ "kill_draw_2": {
+  "id": "kill_draw_2",
+  "name": "Kill Draw 2",
+  "text": "Roar: if this removes an enemy, draw a card.",
+  "cost": 2,
+  "str": 2,
+  "rarity": "common"
+ },
+ "raid_draw_5": {
+  "id": "raid_draw_5",
+  "name": "Raid Draw",
+  "text": "Flight. After it raids, draw a card.",
+  "cost": 2,
+  "str": 1,
+  "rarity": "common"
+ },
+ "flight_4": {
+  "id": "flight_4",
+  "name": "Flight 4",
+  "text": "Flight.",
+  "cost": 4,
+  "str": 4,
+  "rarity": "common"
+ },
+ "flight_6": {
+  "id": "flight_6",
+  "name": "Flight 6",
+  "text": "Flight.",
+  "cost": 6,
+  "str": 6,
+  "rarity": "common"
+ },
+ "scout_3": {
+  "id": "scout_3",
+  "name": "Scout 2",
+  "text": "Roar: Scout a card.",
+  "cost": 2,
+  "str": 1,
+  "rarity": "common"
+ },
+ "spore": {
+  "id": "spore",
+  "name": "Spore",
+  "text": "",
+  "cost": 1,
+  "str": 1,
+  "rarity": "common"
+ },
+ "duplicating_spore": {
+  "id": "duplicating_spore",
+  "name": "Duplicating Spore",
+  "text": "Roar: place a Spore on an adjacent tile.",
+  "cost": 1,
+  "str": 1,
+  "rarity": "common"
+ },
+ "mama_spore": {
+  "id": "mama_spore",
+  "name": "Mama Spore",
+  "text": "Roar: put 2 Spores into your hand.",
+  "cost": 2,
+  "str": 2,
+  "rarity": "common"
+ },
+ "elf_legend": {
+  "id": "elf_legend",
+  "name": "Elf",
+  "text": "Your regions produce 1 more food.",
+  "cost": 5,
+  "str": 3,
+  "rarity": "legendary"
+ },
+ "assassin_legend": {
+  "id": "assassin_legend",
+  "name": "Assassin",
+  "text": "Roar: reduce the cost of cards in your hand by 1.",
+  "cost": 5,
+  "str": 5,
+  "rarity": "legendary"
+ },
+ "rhino": {
+  "id": "rhino",
+  "name": "Rhino",
+  "text": "Roar: remove all adjacent enemies with strength 5 or less.",
+  "cost": 8,
+  "str": 10,
+  "rarity": "common"
+ },
+ "albatross": {
+  "id": "albatross",
+  "name": "Albatross",
+  "text": "Flight. Roar: remove all adjacent enemies with strength 4 or less.",
+  "cost": 8,
+  "str": 4,
+  "rarity": "common"
+ },
+ "young_rhino": {
+  "id": "young_rhino",
+  "name": "Young Rhino",
+  "text": "Roar: remove all adjacent enemies with strength 3 or less.",
+  "cost": 4,
+  "str": 6,
+  "rarity": "common"
+ },
+ "young_albatross": {
+  "id": "young_albatross",
+  "name": "Young Albatross",
+  "text": "Flight. Roar: remove all adjacent enemies with strength 2 or less.",
+  "cost": 4,
+  "str": 2,
+  "rarity": "common"
+ },
+ "mana_blob": {
+  "id": "mana_blob",
+  "name": "Mana Blob",
+  "text": "Roar: gain 2 mana.",
+  "cost": 2,
+  "str": 2,
+  "rarity": "common"
+ },
+ "djinn_burn": {
+  "id": "djinn_burn",
+  "name": "Burn Djinn",
+  "text": "Costs 1 less for each food your opponent lost this turn.",
+  "cost": 12,
+  "str": 10,
+  "rarity": "common"
+ },
+ "bird_egg": {
+  "id": "bird_egg",
+  "name": "Bird Egg",
+  "text": "Fall: add two [Flight 1] to your hand.",
+  "cost": 1,
+  "str": 1,
+  "rarity": "common"
+ },
+ "golden_egg": {
+  "id": "golden_egg",
+  "name": "Golden Egg",
+  "text": "When you draw this, draw a card.",
+  "cost": 1,
+  "str": 1,
+  "rarity": "common"
+ },
+ "sky_maw_2": {
+  "id": "sky_maw_2",
+  "name": "Sky Maw 2",
+  "text": "Flight. Hungry.",
+  "cost": 2,
+  "str": 3,
+  "rarity": "common"
+ },
+ "sky_maw_4": {
+  "id": "sky_maw_4",
+  "name": "Sky Maw 4",
+  "text": "Flight. Hungry.",
+  "cost": 4,
+  "str": 6,
+  "rarity": "common"
+ },
+ "hungry_5": {
+  "id": "hungry_5",
+  "name": "Hungry 5",
+  "text": "Hungry.",
+  "cost": 5,
+  "str": 8,
+  "rarity": "common"
+ },
+ "porcupine": {
+  "id": "porcupine",
+  "name": "Porcupine",
+  "text": "Spikes. Adjacent allies have Spikes.",
+  "cost": 4,
+  "str": 2,
+  "rarity": "common"
+ }
+}

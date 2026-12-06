@@ -1,0 +1,356 @@
+<title>Ranked Greybox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* The page around the mockups: one dark look, so the frames sit in the light they are judged in. */
+  :root { color-scheme: dark; --pg: #0c0b0a; --pg2: #171513; --pt: #d9d1c3; --pm: #8f8779; --pl: #2b2824; --pa: #6fa8e8; }
+  body { background: var(--pg); color: var(--pt); font: 15px/1.45 'Fira Sans Condensed', system-ui, sans-serif; }
+  .page { padding-block: 0 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .rail { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 0; background: var(--pg); border-bottom: 1px solid var(--pl); }
+  .rail b { font-weight: 700; font-size: 18px; margin-right: 12px; }
+  .rail button { font: 600 15px 'Fira Sans Condensed', sans-serif; color: var(--pm); background: none; border: 1px solid var(--pl); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+  .rail button.on { color: var(--pg); background: var(--pt); border-color: var(--pt); }
+  .tab { display: none; padding-top: 24px; }
+  .tab.on { display: block; }
+  .tab h2 { font: 600 14px 'Fira Sans Condensed', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--pm); margin: 40px 0 16px; }
+  .tab h2:first-child { margin-top: 0; }
+  .rowf { display: flex; flex-wrap: wrap; gap: 32px 24px; align-items: flex-start; }
+  .cell { min-width: 0; }
+  .hold { position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px var(--pl); }
+  .cap { margin-top: 10px; max-width: 46ch; }
+  .cap b { display: block; font-weight: 700; font-size: 16px; color: var(--pt); }
+  .cap span { color: var(--pm); }
+  .cap button { font: 600 13px 'Fira Sans Condensed', sans-serif; color: var(--pa); background: none; border: 0; padding: 0; margin-top: 2px; cursor: pointer; }
+
+  /* ---- The mockups. Tokens copied from the game (static/mana.css :root, the menus' materials); lengths from a 4px scale
+     (4 8 12 16 24 32 48 64); type 14 16 20 24 34 56 at 500 600 700. ---- */
+  .fr { --ground: #171513 url(img/coll_ground.webp) center / cover;
+    --granite: #1f1d1b url(img/coll_granite.webp) center / 600px auto; --granite-sh: 0 16px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,245,230,.12);
+    --slab: #3a3632 url(img/coll_slab.webp) center / 300px auto; --slab-sh: inset 0 1px 0 rgba(255,245,230,.22), inset 0 -2px 0 rgba(0,0,0,.35), 0 3px 6px rgba(0,0,0,.55);
+    --loud: linear-gradient(rgba(52,112,190,.5), rgba(38,88,160,.58)), #2a4a70 url(img/coll_slab.webp) center / 300px auto; --loud-sh: inset 0 1px 0 rgba(200,225,255,.35), inset 0 -2px 0 rgba(0,0,0,.35), 0 3px 6px rgba(0,0,0,.55);
+    --ink: #f0e8da; --ink2: #b8ad9c; --you: 60,150,240; --them: 224,50,40; --well: rgba(10,9,8,.5); --well-sh: inset 0 1px 3px rgba(0,0,0,.6);
+    position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--ground); color: var(--ink);
+    font: 500 16px/1.2 'Fira Sans Condensed', sans-serif; transform-origin: 0 0; text-align: left; -webkit-font-smoothing: antialiased; }
+  .fr.desk { width: 1512px; height: 800px; }
+  .fr * { box-sizing: border-box; margin: 0; }
+  :where(.fr button) { font: inherit; color: inherit; border: 0; cursor: pointer; }   /* no weight of its own: a button's class sets its type */
+
+  /* the two placeholders: a league is a disc in its colour with its division; a leader is an empty portrait */
+  .disc { --d: 176px; width: var(--d); height: var(--d); border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--c);
+    box-shadow: inset 0 calc(var(--d) / -18) 0 rgba(0,0,0,.2), inset 0 calc(var(--d) / 36) 0 rgba(255,255,255,.3), 0 4px 10px rgba(0,0,0,.5); }
+  .disc b { font: 700 calc(var(--d) * .5)/1 'Fira Sans Condensed', sans-serif; color: rgba(20,17,14,.78); }
+  .port { --w: 64px; width: var(--w); height: calc(var(--w) * 1.25); flex: none; position: relative; border-radius: 8px; background: var(--well); box-shadow: var(--well-sh); overflow: hidden; }
+  .port::before { content: ""; position: absolute; left: 50%; top: 22%; width: 34%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: rgba(240,232,218,.16); }
+  .port::after { content: ""; position: absolute; left: 50%; bottom: -8%; width: 78%; height: 46%; translate: -50% 0; border-radius: 50% 50% 0 0; background: rgba(240,232,218,.16); }
+  .port .ln { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 8px 4px; text-align: center; font-weight: 600; font-size: 16px; background: rgba(10,9,8,.72); }
+
+  .ib { position: absolute; left: 16px; top: 16px; width: 52px; height: 52px; border-radius: 10px; background: var(--slab); box-shadow: var(--slab-sh); display: grid; place-items: center; }
+  .ib::before { content: ""; width: 12px; height: 12px; border-left: 3px solid var(--ink); border-bottom: 3px solid var(--ink); rotate: 45deg; translate: 3px 0; }
+
+  /* the ranked screen: one column, the standing above, the deck and Play at the thumb */
+  .rk { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+  .lg { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding-top: 52px; }
+  .lg h1 { font: 700 34px/1 'Fira Sans Condensed', sans-serif; letter-spacing: .01em; }
+  .pips { display: flex; align-items: center; gap: 12px; height: 28px; }
+  .pips i { width: 28px; height: 28px; border-radius: 50%; background: rgba(10,9,8,.6); box-shadow: inset 0 2px 3px rgba(0,0,0,.75), 0 1px 0 rgba(255,245,230,.1); position: relative; }
+  .pips i.on::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 -2px 0 rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.35); }
+  .pips i.ghost::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c); animation: ghost 1.2s ease-in-out infinite alternate; }   /* on a streak: the two wins your next win brings, waiting */
+  @keyframes ghost { from { opacity: .12; } to { opacity: .42; } }
+  .ic { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }   /* the app's corner arrow: a 3px round line */
+  .disc b.num { font-size: calc(var(--d) * .3); font-variant-numeric: tabular-nums; }   /* Legend: the mark holds the rating where a league's holds its division */
+  .delta { height: 28px; font: 700 24px/28px 'Fira Sans Condensed', sans-serif; }   /* what a match did to the rating, in the row the five wins have below Legend */
+  .delta.up { color: #7fd08a; } .delta.down { color: var(--ink2); }
+  .foot { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+  .deck { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 16px 8px 8px; border-radius: 10px; background: var(--slab); box-shadow: var(--slab-sh); text-align: left; }
+  .deck .dn { flex: 1; min-width: 0; }
+  .deck .dn b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 700; font-size: 20px; }   /* a long name takes a second line */
+  .foot > .deck .port { --w: 96px; } .foot > .deck .dn b { font-size: 24px; }   /* the deck you bring: its leader at a size that is seen */
+  .deck .dn small { flex: none; font-size: 16px; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .deck .ic { color: var(--ink2); }
+  .deck.locked { opacity: .5; }
+  .deck.none { height: 136px; justify-content: center; padding: 0; background: var(--well); box-shadow: none; border: 2px dashed rgba(240,232,218,.28); color: var(--ink2); }   /* no deck: an empty place that asks for one */
+  .deck.none .ic { width: 40px; height: 40px; }
+  .play { width: 100%; height: 64px; border-radius: 10px; background: var(--loud); box-shadow: var(--loud-sh); color: #f4f8ff; text-shadow: 0 1px 2px rgba(0,0,0,.4); font: 700 24px 'Fira Sans Condensed', sans-serif; }
+  .play.off { opacity: .4; }
+  .find { display: flex; gap: 12px; height: 64px; font-weight: 700; font-size: 20px; }   /* what is happening is a recessed strip; what you can do about it is a button */
+  .find div { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-radius: 10px; background: var(--well); box-shadow: var(--well-sh); }
+  .find div { justify-content: center; } .find em { font-style: normal; font-variant-numeric: tabular-nums; }
+  .find .spin { width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(240,232,218,.22); border-top-color: var(--ink); animation: spin .9s linear infinite; }
+  @keyframes spin { to { rotate: 360deg; } }
+  .find button { width: 64px; display: grid; place-items: center; border-radius: 10px; background: var(--slab); box-shadow: var(--slab-sh); }
+  /* a desktop: the standing on the left, the deck and Play on the right, the leader at the size the width allows */
+  .fr.desk .rk { flex-direction: row; justify-content: center; align-items: center; gap: 96px; }
+  .fr.desk .lg { flex: none; padding-top: 0; gap: 24px; }
+  .fr.desk .lg > .disc { --d: 240px; }
+  .fr.desk .lg h1 { font-size: 56px; }
+  .fr.desk .pips { height: 32px; gap: 16px; } .fr.desk .pips i { width: 32px; height: 32px; }
+  .fr.desk .foot { width: 320px; gap: 16px; }
+  .fr.desk .foot > .deck { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px 12px; padding: 16px; }
+  .fr.desk .foot > .deck .port { --w: 288px; grid-column: 1 / -1; }
+
+  /* the deck picker: a sheet from the bottom on a phone, a panel in the middle on a desktop */
+  .dim { position: absolute; inset: 0; background: rgba(8,7,6,.66); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 80%; overflow: hidden; padding: 16px; border-radius: 16px 16px 0 0; background: var(--granite); box-shadow: var(--granite-sh); display: flex; flex-direction: column; gap: 8px; }
+  .sheet .deck { flex: none; }
+  .sheet .deck .dn { display: flex; align-items: center; gap: 12px; } .sheet .deck .dn b { flex: 1; }
+  .sheet .deck.on { background: var(--loud); box-shadow: var(--loud-sh); }
+  .sheet .deck.bad { background: var(--well); box-shadow: var(--well-sh); color: var(--ink2); }
+  .sheet .port { --w: 40px; }
+
+  /* versus: the other player above and you below, as on the board; side by side on a desktop */
+  .vs { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  /* a player is one card: their leader's picture, their own name in its bar, their league's mark set into its corner (as the game's cards carry a number there) */
+  .side { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .side.them { align-items: flex-end; padding-bottom: 56px; background: radial-gradient(ellipse at 50% 30%, rgba(var(--them), .26), transparent 68%); }
+  .side.you { align-items: flex-start; padding-top: 56px; background: radial-gradient(ellipse at 50% 70%, rgba(var(--you), .26), transparent 68%); }
+  .side .port { --w: 240px; }
+  .side.them .port { box-shadow: var(--well-sh), 0 0 0 3px rgba(var(--them), .9); } .side.you .port { box-shadow: var(--well-sh), 0 0 0 3px rgba(var(--you), .9); }
+  .side .port .ln { padding: 12px 8px; font: 700 20px/1 'Fira Sans Condensed', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side .port .disc { --d: 48px; position: absolute; z-index: 1; left: 8px; top: 8px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2), 0 2px 4px rgba(0,0,0,.5); }
+  .mid { position: absolute; left: 0; right: 0; top: 50%; height: 0; display: grid; place-items: center; }
+  .mid i { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--granite); box-shadow: var(--granite-sh); font: 700 24px/1 'Fira Sans Condensed', sans-serif; font-style: normal; }
+  .fr.desk .vs { flex-direction: row-reverse; }
+  .fr.desk .side, .fr.desk .side.them { align-items: center; padding: 16px; }
+  .fr.desk .side .port { --w: 360px; } .fr.desk .side .port .ln { font-size: 24px; padding: 16px 12px; }
+  .fr.desk .side .port .disc { --d: 64px; left: 12px; top: 12px; }
+  .fr.desk .side.them { background: radial-gradient(ellipse at 60% 50%, rgba(var(--them), .26), transparent 68%); }
+  .fr.desk .side.you { background: radial-gradient(ellipse at 40% 50%, rgba(var(--you), .26), transparent 68%); }
+  .fr.desk .mid { left: 50%; right: auto; top: 0; bottom: 0; width: 0; height: auto; }
+  .fr.desk .mid i { width: 96px; height: 96px; font-size: 34px; }
+
+  /* the verdict: over the board the match ended on */
+  /* the match ends in two full screens, one straight after the other. First the verdict: your leader and the word, nothing to press */
+  .vd { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; text-align: center;
+    background: radial-gradient(ellipse at 50% 40%, rgba(var(--you), .3), transparent 70%); }
+  .vd .port { --w: 200px; margin-bottom: 8px; box-shadow: var(--well-sh), 0 0 0 3px rgba(var(--you), .9); }
+  .vd h1 { font: 700 56px/1 'Fira Sans Condensed', sans-serif; letter-spacing: .01em; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
+  .vd.lost { background: none; } .vd.lost .port { box-shadow: var(--well-sh); opacity: .6; } .vd.lost h1 { color: var(--ink2); }
+  .fr.desk .vd h1 { font-size: 96px; } .fr.desk .vd .port { --w: 264px; }
+
+  /* then what the match did to your rank: the whole screen is your league's mark, and the result lands on it. The match's last screen */
+  .pg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+  .pg .lg { flex: 1; padding-top: 0; gap: 24px; }
+  .fr.desk .pg { justify-content: center; gap: 48px; } .fr.desk .pg .lg { flex: none; padding-top: 0; }   /* a desktop: Continue stays with the mark, not at the far edge */
+  .pg .lg > .disc { --d: 220px; } .fr.desk .pg .lg > .disc { --d: 264px; }
+  .pg .lg h1 { font-size: 56px; }
+  .pg .pips { height: 32px; gap: 16px; } .pg .pips i { width: 32px; height: 32px; }
+  .pg .play { max-width: 440px; } .fr.desk .pg .play { width: 320px; }
+  .pg.took { background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c) 50%, #100e0c), #100e0c 74%); animation: upin .5s ease-out both; }   /* a league reached: the screen is the new league's */
+  .pg.took .lg > .disc { animation: land .7s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes upin { from { opacity: 0; } } @keyframes land { from { scale: .3; opacity: 0; } }
+
+  .ib.lbd { left: auto; right: 16px; } .ib.lbd::before { content: none; }   /* the ranked screen's door to the leaderboard */
+
+  /* the leaderboard: every league along the top, yours chosen as it opens; under it the players of the chosen league, best first */
+  .lb { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16px 0 0; }
+  .strip { width: 100%; flex: none; display: flex; align-items: center; gap: 12px; height: 96px; margin-top: 56px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .lgb { flex: none; position: relative; display: flex; align-items: center; padding: 0; background: none; opacity: .55; }
+  .lgb i { width: 40px; height: 40px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3), 0 2px 5px rgba(0,0,0,.5); }
+  .lgb.on { opacity: 1; } .lgb.on i { width: 64px; height: 64px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2), inset 0 2px 0 rgba(255,255,255,.3), 0 4px 10px rgba(0,0,0,.5); }
+  .lgb.mine::after { content: ""; position: absolute; left: 50%; bottom: -14px; width: 10px; height: 10px; translate: -50% 0; border-radius: 50%; background: rgb(var(--you)); }   /* where you are */
+  .lb h1 { flex: none; margin: 0 0 16px; font: 700 34px/1 'Fira Sans Condensed', sans-serif; letter-spacing: .01em; }
+  .lbrows { flex: 1; min-height: 0; width: 100%; max-width: 640px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 0 16px 16px; }
+  .lbrow { flex: none; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 52px; padding: 0 12px 0 4px; border-radius: 10px; background: var(--well); box-shadow: var(--well-sh); }
+  .lbrow .n { text-align: right; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .lbrow .nm { font-weight: 600; font-size: 18px; line-height: 1.1; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* one size for every name; a long one takes a second line */
+  .lbrow .st { display: flex; align-items: center; gap: 10px; }
+  .lbrow .st .disc { --d: 28px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.2); }
+  .lbrow .st .mini { display: flex; gap: 3px; } .lbrow .st .mini i { width: 7px; height: 7px; border-radius: 50%; background: rgba(240,232,218,.28); } .lbrow .st .mini i.on { background: var(--c); }   /* the five wins, small: the empty ones still seen, so three of five reads as three of five */
+  .lbrow .st b { font: 700 20px/1 'Fira Sans Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+  .lbrow.you { box-shadow: var(--well-sh), 0 0 0 2px rgb(var(--you)); }
+  .lbyou { flex: none; width: 100%; max-width: 640px; padding: 12px 16px 16px; background: var(--granite); box-shadow: 0 -8px 16px rgba(0,0,0,.5); }   /* your own row, kept in sight when the list runs past it */
+  /* a wide screen: the same row of leagues, all eleven in sight and larger (Martin, 2026-11-24: "I think it looks nicer than 2 columns") */
+  .fr.desk .strip { justify-content: center; height: 120px; margin-top: 0; gap: 24px; overflow: visible; }
+  .fr.desk .lgb i { width: 56px; height: 56px; } .fr.desk .lgb.on i { width: 88px; height: 88px; }
+  .fr.desk .lb h1 { font-size: 56px; margin: 4px 0 24px; }
+
+  /* home's door */
+  .home { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; }
+  .home h1 { font: 700 56px/1 'Fira Sans Condensed', sans-serif; } .home h1 small { display: block; margin-top: 8px; font: 500 16px 'Fira Sans Condensed', sans-serif; color: var(--ink2); }
+  .home .go { width: 300px; height: 52px; border-radius: 10px; background: var(--slab); box-shadow: var(--slab-sh); font-weight: 600; font-size: 20px; }
+  .home .go.loud { margin-top: 24px; background: var(--loud); box-shadow: var(--loud-sh); color: #f4f8ff; font-weight: 700; }
+
+  /* how a result lands on the mark */
+  .pips i.pop::before { animation: pop .5s cubic-bezier(.2,1.7,.4,1) both; }
+  .pips i.pop::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid var(--c); animation: ring .6s ease-out both; }
+  .pips i.drop::before { animation: drop .4s ease-in both; }
+  .disc.turn { animation: turn .6s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes pop { from { scale: 0; } } @keyframes ring { from { scale: .6; opacity: 1; } to { scale: 2.4; opacity: 0; } }
+  @keyframes drop { to { translate: 0 14px; opacity: 0; } } @keyframes turn { from { scale: .7; } }
+  @media (prefers-reduced-motion: reduce) { .fr * { animation: none !important; } }
+</style>
+
+<div class="page">
+  <div class="rail"><b>Ranked, in grey</b>
+    <button data-tab="phone">Flow on a phone</button><button data-tab="desktop">Flow on a desktop</button><button data-tab="states">Every state</button><button data-tab="board">Leaderboard</button></div>
+  <div class="tab" id="phone"></div>
+  <div class="tab" id="desktop"></div>
+  <div class="tab" id="states"></div>
+  <div class="tab" id="board"></div>
+</div>
+
+<script>
+// The leagues and their placeholder colours, as the server holds them (web/tiers.py).
+const LEAGUES = [['Wood', '#8a5a33'], ['Bone', '#e4d8bd'], ['Stone', '#8c8f93'], ['Copper', '#c56f3c'], ['Silver', '#c9d0d8'], ['Gold', '#e2b23a'],
+  ['Jade', '#4fa878'], ['Sapphire', '#3566d6'], ['Ruby', '#c8324a'], ['Diamond', '#a8e3f5'], ['Legend', '#f4f1e8']];
+const TOP = 10, esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+const label = s => s.lg === TOP ? 'Legend' : `${LEAGUES[s.lg][0]} ${s.div}`;
+const disc = (s, cls = '') => `<div class="disc ${cls}" style="--c:${LEAGUES[s.lg][1]}">${s.lg === TOP ? `<b class="num">${s.rating}</b>` : `<b>${s.div}</b>`}</div>`;
+const port = (leader, cls = '') => `<div class="port ${cls}">${leader ? `<span class="ln">${esc(leader)}</span>` : ''}</div>`;
+
+// Where you stand: the league, and under it the five wins to the next step with that step at their end; in Legend the rating and your place.
+function standing(s) {
+  const body = s.lg === TOP
+    ? `<div class="delta ${s.delta > 0 ? 'up' : 'down'}">${s.delta ? `${s.delta > 0 ? '+' : '−'}${Math.abs(s.delta)}` : ''}</div>`
+    : `<div class="pips" style="--c:${LEAGUES[s.lg][1]}">${[0, 1, 2, 3, 4].map(i => `<i${i < s.wins ? ' class="on"' : s.streak >= 2 && i < s.wins + 2 ? ' class="ghost"' : ''}></i>`).join('')}</div>`;
+  return `<div class="lg">${disc(s)}<h1>${label(s)}</h1>${body}</div>`;
+}
+// Signs in place of words: swap the deck, add one, stop searching.
+const ICON = { board: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20v-8h5v8M9.5 20V5h5v15M15 20v-5h5v5"/></svg>', open: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>', plus: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>', x: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' };
+const deckPlate = (d, more, cls = '') => d
+  ? `<button class="deck ${cls}">${port()}<div class="dn"><b>${esc(d.name)}</b></div>${more ? ICON.open : ''}</button>`
+  : `<button class="deck none">${ICON.plus}</button>`;
+function ranked(s, o = {}) {
+  const foot = o.finding ? `${deckPlate(o.deck, false, 'locked')}<div class="find"><div><i class="spin"></i><em>0:07</em></div><button>${ICON.x}</button></div>`
+    : `${deckPlate(o.deck, o.decks !== 1)}<button class="play${o.deck ? '' : ' off'}">Play</button>`;
+  const sheet = !o.picker ? '' : `<div class="dim"></div><div class="sheet">${o.picker.map(d => `<button class="deck${d.on ? ' on' : ''}${d.bad ? ' bad' : ''}">${port()}<div class="dn"><b>${esc(d.name)}</b>${d.bad ? `<small>${esc(d.bad)}</small>` : ''}</div></button>`).join('')}</div>`;
+  return `<div class="rk"><button class="ib"></button><button class="ib lbd">${ICON.board}</button>${standing(s)}<div class="foot">${foot}</div></div>${sheet}`;
+}
+
+// The leaderboard. `sel`: the league shown; `mine`: yours; `rows`: its players, best first, as {name, leader, div, wins} or in
+// Legend {name, leader, rating}; `you`: your place in it (1-based), and when the list runs past it your row is kept at the foot.
+const FIG = { 'Sage': 'sage', 'Gorrak One-Eye': 'warlord', 'Leeroy': 'raider', 'Elf': 'elf', 'Assassin': 'assassin' };
+const lbRow = (r, n, lgi, you) => `<div class="lbrow${you ? ' you' : ''}"><span class="n">${n}</span><span class="nm">${esc(r.name).replace(/_/g, '_<wbr>')}</span>
+  <span class="st" style="--c:${LEAGUES[lgi][1]}">${lgi === TOP ? `<b>${r.rating}</b>` : `<i class="mini">${[0, 1, 2, 3, 4].map(i => `<i${i < r.wins ? ' class="on"' : ''}></i>`).join('')}</i>${disc({ lg: lgi, div: r.div })}`}</span></div>`;
+function board({ sel, mine, rows, you, far }) {
+  return `<div class="lb"><button class="ib"></button><div class="strip">${LEAGUES.map((l, i) => `<button class="lgb${i === sel ? ' on' : ''}${i === mine ? ' mine' : ''}" style="--c:${l[1]}"><i></i></button>`).join('')}</div>
+    <h1>${LEAGUES[sel][0]}</h1><div class="lbrows">${rows.map((r, i) => lbRow(r, i + 1, sel, !far && you === i + 1)).join('')}</div>
+    ${far ? `<div class="lbyou">${lbRow(far.row, far.place.toLocaleString('en'), sel, true)}</div>` : ''}</div>`;
+}
+const centre = el => { const s = el.querySelector('.strip'), on = s && s.querySelector('.on'); if (on) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; };
+const side = (who, p) => `<div class="side ${who}"><div class="port">${disc(p.at)}<span class="ln">${esc(p.name)}</span></div></div>`;
+// A long name is set smaller until it fits its card's bar, down to 14; only past that is it cut.
+function fitNames(root) { root.querySelectorAll('.side .ln').forEach(n => { let fs = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth && fs > (n.classList.contains('nm') ? 12 : 14)) n.style.fontSize = --fs + 'px'; }); }   /* a row's name down to 12: its column is the narrowest */
+const versus = (you, them) => `<div class="vs">${side('them', them)}${side('you', you)}<div class="mid"><i>VS</i></div></div>`;
+const verdict = won => `<div class="vd${won ? '' : ' lost'}">${port()}<h1>${won ? 'Victory' : 'Defeat'}</h1></div>`;
+const progress = (s, took) => `<div class="pg${took ? ' took' : ''}" style="--c:${LEAGUES[s.lg][1]}">${standing(s)}<button class="play">Continue</button></div>`;
+const home = () => `<div class="home"><h1>Animal Kingdom<small>A prototype</small></h1><button class="go loud">Ranked</button><button class="go">Play</button><button class="go">Practice</button><button class="go">Collection</button></div>`;
+
+// What the match did to your rank, played on its own full screen: your standing as it was going in, then the change.
+const LANDINGS = {
+  win: (el, s) => { el.innerHTML = progress(s); return [[600, () => pip(el, s.wins, 'pop')]]; },
+  double: (el, s) => { el.innerHTML = progress(s); return [[600, () => pip(el, s.wins, 'pop')], [900, () => pip(el, s.wins + 1, 'pop')]]; },
+  loss: (el, s) => { el.innerHTML = progress(s); return [[600, () => pip(el, s.wins - 1, 'drop')]]; },
+  step: (el, s, to) => { el.innerHTML = progress(s); const up = to.lg > s.lg || (to.lg === s.lg && to.div < s.div);
+    return [[600, () => pip(el, up ? s.wins : s.wins - 1, up ? 'pop' : 'drop')], [1300, () => { el.innerHTML = progress(to); if (up) el.querySelector('.lg > .disc').classList.add('turn'); }]]; },
+  league: (el, s, to) => { el.innerHTML = progress(s); return [[600, () => pip(el, s.wins, 'pop')], [1300, () => { el.innerHTML = progress(to, true); }]]; },
+  rating: (el, s, to) => { el.innerHTML = progress(s); const n = el.querySelector('.lg > .disc b'), d = to.rating - s.rating, t0 = performance.now() + 600;
+    const tick = now => { const k = Math.min(1, Math.max(0, (now - t0) / 900)), e = 1 - (1 - k) ** 3; if (!n.isConnected) return;
+      if (k < 1) { n.textContent = Math.round(s.rating + d * e); requestAnimationFrame(tick); } else el.innerHTML = progress({ ...to, delta: d }); };
+    requestAnimationFrame(tick); return []; },
+};
+function pip(el, i, how) { const p = el.querySelectorAll('.lg .pips i')[i]; if (!p) return; if (how === 'pop') p.classList.remove('ghost'), p.classList.add('on', 'pop'); else p.classList.add('drop'), setTimeout(() => p.classList.remove('on', 'drop'), 400); }
+function land(el, kind, ...args) { (el.timers || []).forEach(clearTimeout); el.timers = LANDINGS[kind](el, ...args).map(([ms, f]) => setTimeout(f, ms)); }
+
+// ---- the fixture: real names, the longest plausible ones, every state ----
+const ME = { name: 'martim', leader: 'Sage', at: { lg: 4, div: 2 } }, DECK = { name: 'Control', leader: 'Sage' };
+const S = { lg: 4, div: 2, wins: 3, streak: 0 };
+const PICK = [{ name: 'Control', leader: 'Sage', on: 1 }, { name: 'Combo Token', leader: 'Assassin' }, { name: 'Wisps and the Warlord, second try', leader: 'Gorrak One-Eye' },
+  { name: 'Aggro', leader: 'Leeroy' }, { name: 'Food Token', leader: 'Elf' }, { name: 'Midrange', leader: 'Gorrak One-Eye' }, { name: 'Raid test', bad: '22/25' }];
+const THEM = { name: 'Kestrel', leader: 'Gorrak One-Eye', at: { lg: 4, div: 1 } };
+const o = { deck: DECK };
+
+const FLOW = [
+  ['The ranked screen', 'Home’s Ranked button opens it. Your league, the five wins of your division, the deck you bring, Play.', (el, desk) => { el.innerHTML = ranked(S, o); }],
+  ['Versus', 'Holds about 2.5 seconds with nothing to press. A tap passes through to the match under it.', (el, desk) => { el.innerHTML = versus(ME, THEM); }],
+  ['The verdict', 'The match ends on it, full screen: your leader and the word. About 2 seconds with nothing to press, then the next screen follows by itself.', (el, desk) => { el.innerHTML = verdict(true); }],
+  ['Your rank', 'Straight after the verdict, full screen, the match’s last screen: your league as it stood going in, and the win lands on it. Continue leads to the ranked screen.', (el, desk) => land(el, 'win', S), true],
+];
+const STATES = [
+  ['The ranked screen', [
+    ['First time', 'Nothing won yet.', el => { el.innerHTML = ranked({ lg: 0, div: 3, wins: 0, streak: 0 }, o); }],
+    ['On a streak', 'After two wins in a row the next win brings two. They wait in the row, faint and breathing.', el => { el.innerHTML = ranked({ lg: 4, div: 2, wins: 2, streak: 2 }, o); }],
+    ['In Legend', 'No divisions and no five wins: the mark holds your rating.', el => { el.innerHTML = ranked({ lg: TOP, rating: 2043 }, o); }],
+    ['Choosing a deck', 'A tap on the deck opens your decks. One that is short of cards is dimmed and shows its count.', el => { el.innerHTML = ranked(S, { deck: DECK, picker: PICK }); }],
+    ['One deck only', 'No swap sign: there is nothing to swap to.', el => { el.innerHTML = ranked(S, { deck: DECK, decks: 1 }); }],
+    ['No legal deck', 'The deck’s place is empty and asks for one; a tap leads to the Collection. Play is out.', el => { el.innerHTML = ranked(S, {}); }],
+    ['Finding an opponent', 'For the day a person is not there at once. Against a bot the match starts immediately.', el => { el.innerHTML = ranked(S, { deck: DECK, finding: true }); }],
+    ['Home’s door', 'Home gains one button; everything about ranked lives behind it.', el => { el.innerHTML = home(); }],
+  ]],
+  ['Versus', [
+    ['Long names, an opponent in Legend', '', el => { el.innerHTML = versus({ name: 'Bartholomew_the_Third', leader: 'Gorrak One-Eye', at: { lg: 9, div: 1 } }, { name: 'xX_NightHeronOfTheMarsh_Xx', leader: 'Assassin', at: { lg: TOP, rating: 2112 } }); }],
+  ]],
+  ['The verdict', [
+    ['A loss', 'The same screen, quieter.', el => { el.innerHTML = verdict(false); }],
+  ]],
+  ['Your rank, after the verdict', [
+    ['A win on a streak', 'Two wins land, one after the other.', el => land(el, 'double', { lg: 4, div: 2, wins: 1, streak: 2 }), true],
+    ['A loss', 'One win leaves, quickly.', el => land(el, 'loss', S), true],
+    ['A division up', 'The fifth win lands and the mark turns to the next division.', el => land(el, 'step', { lg: 4, div: 2, wins: 4, streak: 0 }, { lg: 4, div: 1, wins: 0, streak: 1 }), true],
+    ['A division down', 'A loss with no wins left. No ceremony.', el => land(el, 'step', { lg: 4, div: 1, wins: 0, streak: 0 }, { lg: 4, div: 2, wins: 4, streak: 0 }), true],
+    ['A league up', 'The fifth win lands, then the whole screen becomes the new league’s and its mark arrives.', el => land(el, 'league', { lg: 4, div: 1, wins: 4, streak: 0 }, { lg: 5, div: 3, wins: 0, streak: 1 }), true],
+    ['Reaching Legend', 'The same, and the mark arrives with your rating in it.', el => land(el, 'league', { lg: 9, div: 1, wins: 4, streak: 0 }, { lg: TOP, rating: 2004 }), true],
+    ['A win in Legend', 'The rating counts up inside the mark; what the match gave stays under the name.', el => land(el, 'rating', { lg: TOP, rating: 2043 }, { lg: TOP, rating: 2056 }), true],
+    ['A loss in Legend', '', el => land(el, 'rating', { lg: TOP, rating: 2043 }, { lg: TOP, rating: 2032 }), true],
+  ]],
+];
+
+// The leaderboard's fixture: a league's players as if thousands were on the ladder, the long names among them.
+const NAMES = ['Kestrel', 'ironmoth', 'Vesna', 'Bartholomew_the_Third', 'quietfox', 'Odalys', 'TwoTurnTom', 'marrow', 'xX_NightHeronOfTheMarsh_Xx', 'Pell', 'hazelwick', 'Juno', 'saltpig', 'Arvid', 'mossback', 'Lior'];
+const LEAD = ['Gorrak One-Eye', 'Sage', 'Leeroy', 'Elf', 'Assassin'];
+const people = (n, f) => Array.from({ length: n }, (_, i) => ({ name: NAMES[(i * 7 + 3) % NAMES.length], leader: LEAD[(i * 3 + 1) % 5], ...f(i) }));
+const inSilver = people(11, i => ({ div: 1 + Math.floor(i / 4), wins: [4, 3, 3, 1, 4, 2, 2, 0, 3, 3, 1][i] }));
+inSilver[6] = { name: 'martim', leader: 'Sage', div: 2, wins: 3 }; inSilver.sort((a, b) => a.div - b.div || b.wins - a.wins);
+const inLegend = people(11, i => ({ rating: 2391 - i * 17 - (i * i) % 9 }));
+const BOARD = [
+  ['The ranked screen', 'The corner button opens the leaderboard.', el => { el.innerHTML = ranked(S, o); }],
+  ['The leaderboard', 'It opens on your own league: the leagues along the top with yours chosen and marked, its players under it, best first, your row outlined. A player is their place, their name, the wins in their division and the division.', el => { el.innerHTML = board({ sel: 4, mine: 4, rows: inSilver, you: inSilver.findIndex(r => r.name === 'martim') + 1 }); centre(el); }],
+  ['Another league', 'A press on a league along the top shows its players. In Legend a player’s rating stands where the division is.', el => { el.innerHTML = board({ sel: TOP, mine: 4, rows: inLegend }); centre(el); }],
+  ['Far down a long list', 'The list holds a league’s best; when you are past its end your own row stays at the foot with your place.', el => { el.innerHTML = board({ sel: 4, mine: 4, rows: inSilver.filter(r => r.name !== 'martim').map(r => ({ ...r, div: 1, wins: Math.max(3, r.wins) })), far: { row: { name: 'martim', leader: 'Sage', div: 2, wins: 3 }, place: 412 } }); centre(el); }],
+];
+
+// ---- the page: frames at a size that fits, at their real size on a phone ----
+// A landing is drawn as the screen before the match and plays once its frame is mostly in view (and again on "Play it again").
+const seen = new IntersectionObserver(es => es.forEach(e => { const c = e.target; if (e.isIntersecting && !c.played) { c.played = true; c.go(); } else if (!e.isIntersecting && e.intersectionRatio === 0) c.played = false; }), { threshold: [0, .6] });
+function cell(row, [title, note, draw, replay], desk, scale) {
+  const c = document.createElement('div'); c.className = 'cell';
+  const w = desk ? 1512 : 390, h = desk ? 800 : 844;
+  c.innerHTML = `<div class="hold" style="width:${w * scale}px;height:${h * scale}px"><div class="fr${desk ? ' desk' : ''}" style="transform:scale(${scale})"></div></div>
+    <div class="cap" style="max-width:${Math.max(240, w * scale)}px"><b>${title}</b>${note ? `<span>${note}</span>` : ''}${replay ? '<br><button>Play it again</button>' : ''}</div>`;
+  const fr = c.querySelector('.fr'), go = () => { draw(fr, desk); fitNames(fr); };
+  if (replay) c.querySelector('.cap button').onclick = go;
+  c.go = go; row.append(c); if (replay) seen.observe(c); else go(); return c;
+}
+function build() {
+  const pg = document.querySelector('.page'), cs = getComputedStyle(pg), vw = pg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), phone = vw < 700;
+  const P = document.getElementById('phone'), D = document.getElementById('desktop'), T = document.getElementById('states');
+  P.innerHTML = D.innerHTML = T.innerHTML = '';
+  const fit = n => phone ? Math.min(1, vw / 390) : Math.min(1, (vw - (n - 1) * 24) / (n * 390));
+  const rp = document.createElement('div'); rp.className = 'rowf'; P.append(rp);
+  FLOW.forEach(f => cell(rp, f, false, fit(4)));
+  const rd = document.createElement('div'); rd.className = 'rowf'; D.append(rd);
+  FLOW.forEach(f => cell(rd, f, true, Math.min(1, vw / 1512)));
+  STATES.forEach(([name, list]) => { const h = document.createElement('h2'); h.textContent = name; T.append(h);
+    const r = document.createElement('div'); r.className = 'rowf'; T.append(r); list.forEach(f => cell(r, f, false, phone ? Math.min(1, vw / 390) : .72)); });
+  const B = document.getElementById('board'); B.innerHTML = '';
+  const rb = document.createElement('div'); rb.className = 'rowf'; B.append(rb);
+  BOARD.forEach(f => cell(rb, f, false, fit(4)));
+  const rbd = document.createElement('div'); rbd.className = 'rowf'; rbd.style.marginTop = '40px'; B.append(rbd);
+  BOARD.slice(1, 3).forEach(f => cell(rbd, f, true, Math.min(1, vw / 1512)));
+  show((location.hash || '#phone').slice(1));
+}
+function show(id) {
+  if (!document.getElementById(id)) id = 'phone';
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === id));
+  document.querySelectorAll('.rail button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  document.getElementById(id).querySelectorAll('.cell').forEach(c => { c.played = false; });   // a landing plays when its frame comes into view
+  document.getElementById(id).querySelectorAll('.fr').forEach(f => { fitNames(f); centre(f); });   // a name can only be measured, a strip only scrolled, once its tab is shown
+}
+document.querySelectorAll('.rail button').forEach(b => b.onclick = () => { location.hash = b.dataset.tab; show(b.dataset.tab); });
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+let rw = 0; addEventListener('resize', () => { const w = document.querySelector('.page').clientWidth; if (w !== rw) { rw = w; build(); } });
+rw = document.querySelector('.page').clientWidth; build();
+document.fonts.ready.then(() => document.querySelectorAll('.tab.on .fr').forEach(fitNames));
+</script>

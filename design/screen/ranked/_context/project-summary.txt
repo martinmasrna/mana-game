@@ -1,0 +1,18 @@
+Ranked play in Animal Kingdom, as a grey prototype: structure and flow only. Art and skins come after the worldbuilding.
+
+Scope: the ranked screen (its own screen behind one button on home), the versus moment, the verdict after a match, and what the match did to your standing. The road and the leaderboard are left for later (Martin, 2026-11-23: "let's ignore it for now").
+
+Martin's reactions, 2026-11-23 (reactions, not decisions):
+- The verdict and the ranked progress are separate screens: "We should for SURE split the 'you won' and the 'ranked progress' screen".
+- An ordinary win is short; a promotion grows with how rare the step is.
+- Versus shows each deck's leader: "the champion/hero/leader of the deck should definitely be there". The league may be there too. A deck's name is its owner's only: "obviously you shouldn't see your opponent's deck names".
+- On the ranked screen the rank dominates and the deck is clearly visible: "psychologically your rank should dominate, but the deck needs to be clearly visible".
+- Copy principles, never surfaces. The game is closer to League of Legends in its focus on leaders, while a 1v1 deckbuilder.
+- No pictures of what a league is drawn as yet: "we don't yet know what the leagues will look like, so there's not much point in designing it now".
+- Design as if thousands of people were on the ladder.
+
+The facts the screens show:
+- Leagues, bottom first: Wood, Bone, Stone, Copper, Silver, Gold, Jade, Sapphire, Ruby, Diamond, then Legend. A league has divisions 3, 2, 1; a division takes five wins. A win gains one, the third win in a row and every one after it two. A loss loses one; with none left it drops a division, and from division 3 a league; never out of Wood 3. Legend has no divisions: it shows a rating and a place.
+- A deck: its name (the owner's) and its leader. Leaders today: Gorrak One-Eye, Leeroy, Sage, Elf, Assassin. None has painted art.
+- A match ends in Victory, Defeat or Draw with one line on how ("You reached 30 food.").
+- Names in the fixture: martim; Kestrel; Bartholomew_the_Third; xX_NightHeronOfTheMarsh_Xx; a deck called "Wisps and the Warlord, second try".

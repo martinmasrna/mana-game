@@ -5,7 +5,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.animal-kingdom.nightly</string>
-  <key>ProgramArguments</key><array><string>/Users/martin/Work/fun/animal-kingdom/game/deploy/nightly.sh</string></array>
+  <key>ProgramArguments</key><array><string>/Users/martin/Work/fun/mana-game/deploy/nightly.sh</string></array>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>30</integer></dict>
   <key>StandardOutPath</key><string>/Users/martin/Library/Logs/animal-kingdom-nightly.log</string>
   <key>StandardErrorPath</key><string>/Users/martin/Library/Logs/animal-kingdom-nightly.log</string>

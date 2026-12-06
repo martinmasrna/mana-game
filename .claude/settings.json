@@ -1,8 +1,36 @@
 {
+  "autoMemoryDirectory": "~/Work/fun/mana-game/memory",
   "permissions": {
     "allow": [
       "Bash(deploy/deploy.sh feedback)",
-      "Bash(deploy/deploy.sh players)"
+      "Bash(deploy/deploy.sh players)",
+      "Bash(deploy/deploy.sh:*)",
+      "Bash(NEWS_OK=1 deploy/deploy.sh:*)",
+      "Bash(git add deploy/:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "h=\"$CLAUDE_PROJECT_DIR/hooks/cards-one-path.py\"; v=\"$CLAUDE_PROJECT_DIR/.venv\"; if [ -x \"$v/bin/python\" ]; then \"$v/bin/python\" \"$h\"; elif [ -x \"$v/Scripts/python.exe\" ]; then \"$v/Scripts/python.exe\" \"$h\"; else python3 \"$h\"; fi"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "h=\"$CLAUDE_PROJECT_DIR/hooks/slow-tests-in-background.py\"; v=\"$CLAUDE_PROJECT_DIR/.venv\"; if [ -x \"$v/bin/python\" ]; then \"$v/bin/python\" \"$h\"; elif [ -x \"$v/Scripts/python.exe\" ]; then \"$v/Scripts/python.exe\" \"$h\"; else python3 \"$h\"; fi"
+          }
+        ]
+      }
     ]
   }
 }

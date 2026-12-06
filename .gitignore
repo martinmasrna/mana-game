@@ -13,3 +13,5 @@ results/*
 # local Claude Code settings
 .claude/settings.local.json
 tools/cards/board.json
+# Claude Code reads skills from .claude/skills, a link to .agents/skills.
+/.claude/skills

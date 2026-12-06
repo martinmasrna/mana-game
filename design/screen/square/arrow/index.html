@@ -1,0 +1,92 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Target Arrow</title>
+<style>
+  /* The match screen's screenshot with a target arrow drawn over it: four forms, three colours, two sources; the tip follows a finger or the mouse. */
+  :root { --bg: #12100e; --panel: #24211e; --line: #3a3530; --fg: #f0e8da; --mute: #a89c8a; --on: #3f7fc4; --on-fg: #f6faff; color-scheme: dark;
+    --ui: 'Fira Sans Condensed', 'Avenir Next Condensed', 'Helvetica Neue', Arial, sans-serif; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.3 var(--ui); }
+  .view { background: #000; }
+  .frame { position: relative; width: 100%; max-width: 1512px; aspect-ratio: 1512 / 800; margin: 0 auto; touch-action: none; cursor: crosshair; }
+  .frame img, .frame svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .frame img { pointer-events: none; user-select: none; }
+  .under { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 20px; max-width: 1512px; margin: 0 auto; box-sizing: border-box; }
+  .rail { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+  .grp { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  button { font: 600 15px/1 var(--ui); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: var(--on-fg); }
+  button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .what { color: var(--mute); margin: 10px 0 0; }
+</style>
+
+<div class="view"><div class="frame" id="frame"><img src="board.jpg" alt="The match screen"><svg id="svg" viewBox="0 0 1512 800"></svg></div></div>
+<div class="under">
+  <div class="rail">
+    <div class="grp" id="forms"></div>
+    <div class="grp" id="cols"></div>
+    <div class="grp" id="srcs"></div>
+  </div>
+  <p class="what" id="what"></p>
+</div>
+
+<script>
+  const FORMS = [['Blocks', 'blocks', 'Separate blocks that grow toward the head, on a high arc (Hearthstone).'],
+    ['Beads', 'beads', 'A row of beads that grow toward the head (Slay the Spire).'],
+    ['Ribbon', 'ribbon', 'One solid band that widens toward the head (Magic Arena).'],
+    ['Beam', 'beam', 'A thin line of light and a ring on the target, no head (Legends of Runeterra).']];
+  const COLS = [['Blue', '#4f9be8', '#d8ecff'], ['Red', '#e2473a', '#ffd9d2'], ['Cream', '#f0e6d0', '#ffffff']];
+  const SRCS = [['From a creature', [832, 372]], ['From your leader', [1117, 600]]];
+  let f = 0, c = 0, s = 0, tip = [966, 250];
+  const $ = id => document.getElementById(id), DARK = '#14100c';
+
+  // the arrow's path: a curve from the source to the tip, lifted as a thrown thing is; pts are 120 points along it with the distance run
+  function curve(a, b, lift) {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - d * lift], pts = []; let run = 0;
+    for (let i = 0; i <= 120; i++) { const t = i / 120, u = 1 - t, p = [u * u * a[0] + 2 * u * t * m[0] + t * t * b[0], u * u * a[1] + 2 * u * t * m[1] + t * t * b[1]];
+      if (i) run += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); pts.push([p[0], p[1], run]); }
+    return pts;
+  }
+  // the point at a distance along the path, with the direction it runs there
+  function at(pts, l) {
+    l = Math.max(0, Math.min(l, pts[120][2])); let i = 1; while (i < 120 && pts[i][2] < l) i++;
+    const p = pts[i - 1], q = pts[i], k = (l - p[2]) / (q[2] - p[2] || 1), dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy) || 1;
+    return { x: p[0] + dx * k, y: p[1] + dy * k, tx: dx / n, ty: dy / n };
+  }
+  const off = (p, along, side) => `${(p.x + p.tx * along - p.ty * side).toFixed(1)},${(p.y + p.ty * along + p.tx * side).toFixed(1)}`;
+  const head = (pts, len, w) => { const p = at(pts, pts[120][2] - len); return `<polygon points="${off(p, 0, w)} ${off(p, len, 0)} ${off(p, 0, -w)} ${off(p, len * .22, 0)}"/>`; };
+
+  function arrow() {
+    const a = SRCS[s][1], [, col, hi] = COLS[c], form = FORMS[f][1]; let body = '';
+    const pts = curve(a, tip, form === 'blocks' ? .38 : form === 'beam' ? .08 : .22), L = pts[120][2];
+    if (form === 'blocks') {
+      const end = L - 34, n = Math.max(2, Math.round(end / 38)), step = end / n;
+      for (let i = 0; i < n; i++) { const p = at(pts, 14 + i * step + step * .08), q = at(pts, Math.min(end, 14 + i * step + step * .7)), w = 7 + 9 * (i / n), w2 = 7 + 9 * ((i + .7) / n);
+        body += `<polygon points="${off(p, 0, w)} ${off(q, 0, w2)} ${off(q, 0, -w2)} ${off(p, 0, -w)}"/>`; }
+      body += head(pts, 36, 26);
+    } else if (form === 'beads') {
+      const end = L - 30, n = Math.max(3, Math.round(end / 22));
+      for (let i = 0; i < n; i++) { const p = at(pts, 12 + (end - 12) * i / n); body += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(3 + 5.5 * i / n).toFixed(1)}"/>`; }
+      body += head(pts, 32, 20);
+    } else if (form === 'ribbon') {
+      const end = L - 30, up = [], down = [];
+      for (let i = 0; i <= 40; i++) { const p = at(pts, end * i / 40), w = 2.5 + 8 * i / 40; up.push(off(p, 0, w)); down.unshift(off(p, 0, -w)); }
+      body += `<polygon points="${up.join(' ')} ${down.join(' ')}"/>` + head(pts, 34, 24);
+    } else {
+      const d = 'M' + pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('L');
+      return `<g fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 6px ${col}) drop-shadow(0 0 14px ${col})"><path d="${d}" stroke="${col}" stroke-width="5"/><path d="${d}" stroke="${hi}" stroke-width="1.6"/>`
+        + `<ellipse cx="${tip[0]}" cy="${tip[1] + 34}" rx="58" ry="36" stroke="${col}" stroke-width="5"/><ellipse cx="${tip[0]}" cy="${tip[1] + 34}" rx="58" ry="36" stroke="${hi}" stroke-width="1.6"/></g>`;
+    }
+    return `<g fill="${col}" stroke="${DARK}" stroke-width="3" stroke-linejoin="round" style="filter:drop-shadow(0 5px 4px rgba(0,0,0,.55))">${body}</g>`;
+  }
+  function draw() {
+    const row = (list, cur, key) => list.map(([label], i) => `<button data-${key}="${i}" aria-pressed="${i === cur}">${label}</button>`).join('');
+    $('forms').innerHTML = row(FORMS, f, 'f'); $('cols').innerHTML = row(COLS, c, 'c'); $('srcs').innerHTML = row(SRCS, s, 's');
+    $('what').textContent = FORMS[f][2] + ' Touch or move over the board to aim it.';
+    $('svg').innerHTML = arrow();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.f) f = +b.dataset.f; if (b.dataset.c) c = +b.dataset.c; if (b.dataset.s) s = +b.dataset.s; draw(); });
+  const aim = e => { const r = $('frame').getBoundingClientRect(); tip = [Math.round((e.clientX - r.left) / r.width * 1512), Math.round((e.clientY - r.top) / r.height * 800)]; $('svg').innerHTML = arrow(); };
+  $('frame').addEventListener('pointerdown', aim); $('frame').addEventListener('pointermove', aim);
+  draw();
+</script>

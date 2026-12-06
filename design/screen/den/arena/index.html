@@ -1,0 +1,122 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Den, round 3: the face in the arena</title>
+<link rel="stylesheet" href="../_context/tokens.css">
+<style>
+  html, body { margin: 0; background: var(--screen-bg); color: var(--ink); font-family: var(--font-ui); overflow: hidden; }
+  .rail { position: fixed; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 6px; white-space: nowrap; padding: 0 12px; z-index: 50; background: #17191d; }
+  .rail button { font: 600 14px var(--font-ui); color: #cfc8bb; background: #2a2d33; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .rail button.on { background: #efe6d4; color: #1b1c1f; }
+  .rail .k { opacity: .5; font-weight: 400; margin-right: 4px; }
+  #stage { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; }
+  .abs { position: absolute; }
+  svg.arena { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; }
+  .tile { z-index: 2; background: url(/static/hex/slot.webp) center / 94% 94% no-repeat; filter: brightness(.86) saturate(.85); }
+  .ring::after { content: ''; position: absolute; inset: 0; background: var(--act); z-index: 6;
+    clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 5.5% 28%, 5.5% 72%, 50% 94%, 94.5% 72%, 94.5% 28%, 50% 6%); }
+  .piece { z-index: 3; }
+  .piece .base { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .piece .fig { position: absolute; left: 14%; top: 6%; width: 72%; height: 72%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+  .piece .num { position: absolute; left: 39%; bottom: 3%; width: 22%; height: 18%; object-fit: contain; }
+  .pip { position: relative; width: 14px; height: 16px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #4a4f58; }
+  .pip.full { background: #f2c94c; }
+  .face { z-index: 4; }
+  .face img { position: absolute; left: 6%; top: 8%; width: 88%; height: 84%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+  .gem { position: absolute; z-index: 7; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 42% 36%, #ffd98a 0, #f59a2e 45%, #b9520c 100%); box-shadow: 0 0 0 3px #1f2228, 0 0 12px 2px rgba(255,140,30,.45); }
+  .gem b { font: 600 25px/1 var(--font-num); color: #fff; text-shadow: 0 1px 2px rgba(60,20,0,.9); }
+  .inc { position: absolute; z-index: 7; font: 700 14px var(--font-ui); color: var(--income); }
+  .power { z-index: 4; border-radius: 50%; box-sizing: border-box; background: radial-gradient(circle at 50% 40%, #33373f, #1a1c20 80%); }
+  .power .cost { position: absolute; left: 50%; top: -9px; width: 22px; height: 22px; margin-left: -11px; transform: rotate(45deg); background: #f2c94c; border-radius: 3px; box-shadow: 0 0 0 2px #1f2228; }
+  .power .cost b { display: block; transform: rotate(-45deg); font: 700 14px/22px var(--font-ui); color: #1a1408; text-align: center; }
+</style></head>
+<body>
+<div class="rail" id="rail"></div>
+<div id="stage"></div>
+<script>
+// Round 3, one design from the Hearthstone principles: the face is the opponent (their leader), the food lives on it, it is set
+// into the board's boundary (the board gets one), its silhouette is one no tile or piece uses, it lights like a legal tile.
+const W = 84, H = W * 624 / 540, ROWS = [3, 4, 5, 4, 3];
+const M = 18;                              // the frame's width around the tiles
+const AW = 1.2 * W, AH = 1.42 * W;         // the face: an arched portrait
+const PR = 30;                             // the hero power: a disc
+const stage = document.getElementById('stage');
+const VW = () => stage.clientWidth, VH = () => stage.clientHeight;
+const CX = () => VW() / 2, TOP = () => (VH() - 4 * H) / 2;
+const at = (c, r) => [CX() + (r - 1 - (ROWS[c - 1] - 1) / 2) * W, TOP() + H / 2 + (5 - c) * .75 * H];
+const UNITS = {
+  '1,2': ['A', 'hungry_2', 2], '2,1': ['A', 'mama_spore', 2], '3,1': ['A', 'double_raid_2', 3], '4,1': ['A', 'hungry_3', 4], '5,1': ['A', 'raider_legend', 5],
+  '5,3': ['B', 'hungry_1', 1], '4,4': ['B', 'duplicating_spore', 3], '3,5': ['B', 'hungry_4', 6],
+};
+const LEGAL = ['1,1', '1,3', '2,2', '3,2', '4,2', '5,2', '2,3'];
+const STATES = [
+  { key: 'neutral', label: 'Neutral', food: { A: [22, 2], B: [9, 1] } },
+  { key: 'target', label: 'Card selected', food: { A: [22, 2], B: [9, 1] }, ring: true },
+  { key: 'endgame', label: 'Endgame', food: { A: [28, 3], B: [2, 0] } },
+  { key: 'empty', label: 'Empty', food: { A: [26, 3], B: [0, 0] } },
+];
+const FIG = { A: 'warlord_legend', B: 'assassin_legend' }, TEAM = { A: '#5f7896', B: '#8a5a4f' };
+const unit = (o, fig, n, x, y) => `<div class="abs piece" style="left:${x - W/2}px;top:${y - H/2}px;width:${W}px;height:${H}px"><img class="base" src="/static/hex/token_${o.toLowerCase()}.webp"><img class="fig" src="/static/hex/fig/${fig}.webp"><img class="num" src="/static/hex/num/${n}.svg"></div>`;
+const pips = (n, x, y) => `<div class="abs" style="left:${x}px;top:${y - 8}px;display:flex;gap:3px;z-index:4">${Array.from({length: 10}, (_, i) => `<div class="pip${i < n ? ' full' : ''}"></div>`).join('')}</div>`;
+
+// the board's outline: the convex hull of every tile's corners (rows 3-4-5-4-3 make a hexagon with flat top and bottom)
+function hull() {
+  const pts = [];
+  for (let c = 1; c <= 5; c++) for (let r = 1; r <= ROWS[c - 1]; r++) { const [x, y] = at(c, r);
+    pts.push([x, y - H/2], [x + W/2, y - H/4], [x + W/2, y + H/4], [x, y + H/2], [x - W/2, y + H/4], [x - W/2, y - H/4]); }
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of pts.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+// each side's face: centred on the axis, its foot just clear of the middle base tile's far tip, its arch facing away
+const faceBox = side => { const d = side === 'A' ? 1 : -1, tip = side === 'A' ? TOP() + 4 * H : TOP();
+  const y0 = side === 'A' ? tip + 6 : tip - 6 - AH; return { x: CX() - AW / 2, y: y0, w: AW, h: AH, d }; };
+// an arch: straight sides, a round end away from the board, a straight foot toward it
+const arch = (b, grow = 0) => { const x = b.x - grow, w = b.w + 2 * grow, r = w / 2, y = b.y - grow, h = b.h + 2 * grow;
+  return b.d === -1
+    ? `M ${x} ${y + h} L ${x} ${y + r} A ${r} ${r} 0 0 1 ${x + w} ${y + r} L ${x + w} ${y + h} Z`
+    : `M ${x} ${y} L ${x} ${y + h - r} A ${r} ${r} 0 0 0 ${x + w} ${y + h - r} L ${x + w} ${y} Z`; };
+const powerAt = side => { const b = faceBox(side); return [b.x + b.w + 22 + PR, b.d === -1 ? b.y + b.h - PR - 8 : b.y + PR + 8]; };
+
+let si = 0;
+function draw() {
+  const S = STATES[si], hp = hull().map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+  // the arena: the frame (the hull grown by M, and the alcoves around each face and its power), then the ground inside
+  let g = '';
+  for (const side of ['A', 'B']) { const b = faceBox(side), [px, py] = powerAt(side);
+    g += `<path d="${arch(b, M)}" fill="#3a3e46"/><circle cx="${px}" cy="${py}" r="${PR + M}" fill="#3a3e46"/>`
+      + `<rect x="${b.x + b.w / 2}" y="${py - PR - M}" width="${px - b.x - b.w / 2}" height="${2 * (PR + M)}" fill="#3a3e46"/>`; }
+  const svg = `<svg class="arena" width="${VW()}" height="${VH()}"><polygon points="${hp}" fill="#3a3e46" stroke="#3a3e46" stroke-width="${2 * M}" stroke-linejoin="round"/>${g}
+    <polygon points="${hp}" fill="#25282d" stroke="#25282d" stroke-width="6" stroke-linejoin="round"/></svg>`;
+  let h = svg;
+  for (let c = 1; c <= 5; c++) for (let r = 1; r <= ROWS[c - 1]; r++) { const [x, y] = at(c, r), k = `${c},${r}`, u = UNITS[k];
+    h += `<div class="abs tile${S.ring && LEGAL.includes(k) ? ' ring' : ''}" style="left:${x - W/2}px;top:${y - H/2}px;width:${W}px;height:${H}px"></div>`;
+    if (u) h += unit(u[0], u[1], u[2], x, y); }
+  for (const side of ['A', 'B']) {
+    const b = faceBox(side), f = S.food[side], [px, py] = powerAt(side), lit = S.ring && side === 'B';
+    // the portrait: a dark window in the team's rim, the leader in it
+    h += `<svg class="arena" style="z-index:3" width="${VW()}" height="${VH()}"><defs><radialGradient id="pg${side}" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#34383f"/><stop offset="1" stop-color="#17191d"/></radialGradient></defs>
+      <path d="${arch(b)}" fill="url(#pg${side})" stroke="${TEAM[side]}" stroke-width="5"/>${lit ? `<path d="${arch(b, 7)}" fill="none" stroke="var(--act)" stroke-width="4"/>` : ''}</svg>`;
+    h += `<div class="abs face" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><img src="/static/hex/fig/${FIG[side]}.webp"></div>`;
+    // the food on the face: a gem on its corner toward the board, on the side away from the power; the income outside it
+    const gy = b.d === -1 ? b.y + b.h - 20 : b.y + 20, gx = b.x + 6, G = 48;
+    h += `<div class="gem" style="left:${gx - G/2}px;top:${gy - G/2}px;width:${G}px;height:${G}px"><b>${f[0]}</b></div>`
+      + `<div class="inc" style="right:${VW() - (gx - G/2 - 5)}px;top:${gy - 9}px">+${f[1]}</div>`;
+    // the hero power beside the face, in the frame
+    h += `<div class="abs power" style="left:${px - PR}px;top:${py - PR}px;width:${2 * PR}px;height:${2 * PR}px;border:4px solid ${TEAM[side]}"><div class="cost"><b>2</b></div></div>`;
+    h += pips(side === 'A' ? 2 : 3, px + PR + M + 14, py);
+  }
+  stage.innerHTML = h;
+  document.querySelectorAll('#rail button').forEach(b => b.classList.toggle('on', b.dataset.s == si));
+  location.hash = S.key;
+}
+const rail = document.getElementById('rail');
+rail.innerHTML = STATES.map((s, i) => `<button data-s="${i}"><span class="k">${'qwer'[i]}</span>${s.label}</button>`).join('');
+rail.onclick = e => { const b = e.target.closest('button'); if (b) { si = +b.dataset.s; draw(); } };
+addEventListener('keydown', e => { const q = 'qwer'.indexOf(e.key); if (q >= 0) { si = q; draw(); } });
+{ const b = STATES.findIndex(x => x.key === location.hash.slice(1)); if (b >= 0) si = b; }
+addEventListener('resize', draw); draw();
+</script>
+</body></html>

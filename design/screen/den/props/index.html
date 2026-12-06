@@ -1,0 +1,213 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Den, round 5: three dens</title>
+<link rel="stylesheet" href="../_context/tokens.css">
+<style>
+  html, body { margin: 0; background: var(--screen-bg); color: var(--ink); font-family: var(--font-ui); overflow: hidden; }
+  .rail { position: fixed; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 6px; white-space: nowrap; padding: 0 12px; z-index: 50; background: #17191d; }
+  .rail button { font: 600 14px var(--font-ui); color: #cfc8bb; background: #2a2d33; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .rail button.on { background: #efe6d4; color: #1b1c1f; }
+  .rail .k { opacity: .5; font-weight: 400; margin-right: 4px; }
+  .rail .sep { width: 18px; }
+  #stage { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; }
+  .abs { position: absolute; }
+  svg.lay { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .tile { z-index: 2; background: url(/static/hex/slot.webp) center / 94% 94% no-repeat; filter: brightness(.86) saturate(.85); }
+  .ring::after { content: ''; position: absolute; inset: 0; background: var(--act); z-index: 6;
+    clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 5.5% 28%, 5.5% 72%, 50% 94%, 94.5% 72%, 94.5% 28%, 50% 6%); }
+  .piece { z-index: 3; }
+  .piece .base { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .piece .fig { position: absolute; left: 14%; top: 6%; width: 72%; height: 72%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+  .piece .num { position: absolute; left: 39%; bottom: 3%; width: 22%; height: 18%; object-fit: contain; }
+  .pip { position: relative; width: 14px; height: 16px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #4a4f58; }
+  .pip.full { background: #f2c94c; }
+  .leader { z-index: 4; }
+  .leader img { position: absolute; }
+  .leader .c { position: absolute; left: 50%; top: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #f59a2e; }
+
+  /* the den: a painted stone object; legal to raid, its whole silhouette takes the tiles' cream outline */
+  .den { position: absolute; z-index: 2; filter: drop-shadow(0 5px 7px rgba(0,0,0,.55)); }
+  .den.lit { filter: url(#litline) drop-shadow(0 0 14px rgba(239,230,212,.35)); }
+  /* the food: the game's food orb (mana.css .fdot), the count on it */
+  .orb { position: absolute; z-index: 8; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 42% 38%, #fff4cf 0, #ffbe5c 30%, #f2841f 62%, #c95a0e 100%);
+    box-shadow: 0 0 18px 4px rgba(255,150,40,.45), 0 2px 4px rgba(0,0,0,.5); }
+  .orb b { font: 700 var(--fs, 26px)/1 var(--font-num); color: #3b1702; letter-spacing: -.02em; margin-top: 1px; text-shadow: 0 1px 0 rgba(255,236,200,.55); }
+  .orb.none { background: radial-gradient(circle at 50% 50%, #2a2c31 0, #191a1e 100%); box-shadow: inset 0 0 0 2px rgba(242,132,31,.45); }
+  .orb.none b { color: #f2a65a; text-shadow: none; }
+  /* next turn's income on the food it brings: a smaller, unripe orb holding the count */
+  .orb.inc { z-index: 9; background: radial-gradient(circle at 42% 38%, #fff1d6 0, #e9b679 40%, #b86a28 100%); opacity: .95;
+    box-shadow: 0 0 0 2px #1f2228, 0 1px 3px rgba(0,0,0,.6); }
+  .orb.inc b { font: 700 var(--fs, 13px)/1 var(--font-ui); color: #3b1702; text-shadow: none; }
+  /* a pit's food, one small orb per food; the ghosts are next turn's income */
+  .seed { position: absolute; z-index: 7; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #fff4cf 0, #ffbe5c 30%, #f2841f 62%, #c95a0e 100%); box-shadow: 0 0 6px rgba(255,150,40,.55), 0 1px 2px rgba(0,0,0,.55); }
+  .seed.ghost { opacity: .5; box-shadow: 0 1px 2px rgba(0,0,0,.55); filter: saturate(.7); }
+  .glow { position: absolute; z-index: 3; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgba(255,160,50,.75), rgba(255,120,20,.25) 55%, rgba(255,100,0,0)); }
+  /* the tilted board, as the game's (board.js TILT 40 deg, perspective 1400): the plane lies back, what stands on it turns upright */
+  #tilt { position: absolute; left: 0; right: 0; top: 0; bottom: -400px; transform-style: preserve-3d; }
+  #tilt .piece { transform-style: preserve-3d; }
+  .mstand { position: absolute; left: 50%; bottom: 46%; transform-origin: 50% 100%; transform: translateX(-50%) rotateX(-40deg); z-index: 4; filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+  /* 4. the light: a glowing ball floating over its spot; its shadow and the light it casts lie on the ground */
+  .lball { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
+  .lball > i { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; }
+  .lball .up > i { position: absolute; left: 50%; top: 75%; transform: translate(-50%, -50%); border-radius: 50%; }
+  .lball .pool { width: calc(var(--d) * 2.6); height: calc(var(--d) * 2.0); background: radial-gradient(closest-side, rgba(255,150,40,.45), rgba(255,120,20,.15) 55%, rgba(255,110,0,0)); }
+  .lball .shadow { width: calc(var(--d) * .85); height: calc(var(--d) * .65); background: radial-gradient(closest-side, rgba(10,6,2,.6), rgba(10,6,2,.25) 60%, rgba(0,0,0,0)); animation: shade 2.8s ease-in-out infinite; }
+  .lball .up { position: absolute; left: calc(var(--d) * -2); top: calc(var(--d) * -3); width: calc(var(--d) * 4); height: calc(var(--d) * 4); transform-origin: 50% 75%; transform: rotateX(-40deg); }
+  .lball .float { position: absolute; inset: 0; animation: bob 2.8s ease-in-out infinite; transform-origin: 50% calc(75% - var(--lift)); }
+  .lball .float > * { position: absolute; left: 50%; top: calc(75% - var(--lift)); transform: translate(-50%, -50%); }
+  .lball .halo { width: calc(var(--d) * 2.2); height: calc(var(--d) * 2.2); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,175,70,.42), rgba(255,130,30,.12) 55%, rgba(255,120,20,0)); }
+  .lball .core { width: var(--d); height: var(--d); border-radius: 50%;
+    background: radial-gradient(circle at 37% 31%, #fffef6 0, #fff2c8 9%, #ffd37c 24%, #ffae40 44%, #f28b22 63%, #d06612 82%, #9a4207 100%);
+    box-shadow: inset calc(var(--d) * -.07) calc(var(--d) * -.09) calc(var(--d) * .16) rgba(110,38,0,.45),
+      inset calc(var(--d) * .05) calc(var(--d) * .04) calc(var(--d) * .1) rgba(255,255,235,.35),
+      0 0 calc(var(--d) * .3) calc(var(--d) * .08) rgba(255,160,50,.6), 0 0 calc(var(--d) * .9) calc(var(--d) * .1) rgba(255,130,30,.22); }
+  .lball .spec { width: calc(var(--d) * .26); height: calc(var(--d) * .16); margin: calc(var(--d) * -.27) 0 0 calc(var(--d) * -.17); border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,255,255,.95), rgba(255,255,255,0)); transform: translate(-50%, -50%) rotate(-30deg); }
+  .lball b { font-weight: 700; font-family: var(--font-num); color: #3b1702; line-height: 1; margin-top: -1px; text-shadow: 0 1px 0 rgba(255,240,210,.6); }
+  .lball em { margin-top: calc(var(--d) * .27); line-height: 0; }
+  .lball b { line-height: 0; } .lball .nm { display: block; }
+  .lball.none .core { background: radial-gradient(circle at 37% 31%, #4a3524 0, #2a1f17 60%, #17120e 100%); box-shadow: inset 0 0 8px rgba(255,140,40,.3); }
+  .lball.none .halo, .lball.none .pool, .lball.none .spec { display: none; } .lball.none b, .lball.none em { color: #f2a65a; text-shadow: none; }
+  .lball.lit .core { box-shadow: 0 0 0 4px rgba(20,22,26,.9), 0 0 0 8px #efe6d4,
+      inset calc(var(--d) * -.07) calc(var(--d) * -.09) calc(var(--d) * .16) rgba(110,38,0,.45), 0 0 calc(var(--d) * .5) calc(var(--d) * .15) rgba(255,160,50,.7); }
+  .lball.lit .float, .lball.lit .shadow { animation-duration: 1.4s; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.04); } }
+  @keyframes shade { 0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 50% { transform: translate(-50%, -50%) scale(.9); opacity: .8; } }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="litline" x="-10%" y="-10%" width="120%" height="120%">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="fat"/>
+    <feFlood flood-color="#efe6d4"/><feComposite in2="fat" operator="in" result="line"/>
+    <feMerge><feMergeNode in="line"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</svg>
+<div class="rail" id="rail"></div>
+<div id="stage"></div>
+<script>
+const W = 100, H = W * 624 / 540, ROWS = [3, 4, 5, 4, 3];
+const stage = document.getElementById('stage');
+const VW = () => stage.clientWidth, VH = () => stage.clientHeight;
+const CX = () => VW() / 2, TOP = () => (VH() - 4 * H) / 2 - 30;
+const at = (c, r) => [CX() + (r - 1 - (ROWS[c - 1] - 1) / 2) * W, TOP() + H / 2 + (5 - c) * .75 * H];
+const UNITS = {
+  '1,2': ['A', 'hungry_2', 2], '2,1': ['A', 'mama_spore', 2], '3,1': ['A', 'double_raid_2', 3], '4,1': ['A', 'hungry_3', 4], '5,1': ['A', 'raider_legend', 5],
+  '5,3': ['B', 'hungry_1', 1], '4,4': ['B', 'duplicating_spore', 3], '3,5': ['B', 'hungry_4', 6],
+};
+const LEGAL = ['1,1', '1,3', '2,2', '3,2', '4,2', '5,2', '2,3'];
+const STATES = [
+  { key: 'neutral', label: 'Neutral', food: { A: [22, 2], B: [9, 1] } },
+  { key: 'target', label: 'Card selected', food: { A: [22, 2], B: [9, 1] }, ring: true },
+  { key: 'endgame', label: 'Endgame', food: { A: [28, 3], B: [2, 0] } },
+  { key: 'empty', label: 'Empty', food: { A: [26, 3], B: [0, 0] } },
+];
+const FIG = { A: 'warlord_legend', B: 'assassin_legend' };
+const unit = (o, fig, n, x, y) => `<div class="abs piece" style="left:${x - W/2}px;top:${y - H/2}px;width:${W}px;height:${H}px"><img class="base" src="/static/hex/token_${o.toLowerCase()}.webp"><img class="mstand" src="/static/hex/fig/${fig}.webp" style="height:${.66 * W}px"><img class="num" src="/static/hex/num/${n}.svg"></div>`;
+const pips = (n, x, y) => `<div class="abs" style="left:${x}px;top:${y - 8}px;display:flex;gap:3px;z-index:4">${Array.from({length: 10}, (_, i) => `<div class="pip${i < n ? ' full' : ''}"></div>`).join('')}</div>`;
+const leader = (side, x, y) => { const w = .8 * W, h = .8 * H;
+  return `<div class="abs leader" style="left:${x - w/2}px;top:${y - h/2}px;width:${w}px;height:${h}px"><img style="inset:0;width:100%;height:100%" src="/static/hex/token_${side.toLowerCase()}.webp"><img style="left:14%;top:10%;width:72%;height:72%;object-fit:contain" src="/static/hex/fig/${FIG[side]}.webp"><div class="c"></div></div>`; };
+const orb = (x, y, d, n, cls = '', fs) => `<div class="orb ${cls}" style="left:${x - d/2}px;top:${y - d/2}px;width:${d}px;height:${d}px;${fs ? `--fs:${fs}px` : ''}"><b>${n}</b></div>`;
+const img = (src, x, y, w, h, lit) => `<img class="den${lit ? ' lit' : ''}" src="${src}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">`;
+// the trails: from each base tile's far tip to a point (tx, ty), thin
+const trails = (side, tx, ty, spread = .28) => { const c = side === 'A' ? 1 : 5, d = side === 'A' ? 1 : -1, edge = side === 'A' ? TOP() + 4 * H : TOP();
+  return `<svg class="lay" style="z-index:4" width="${VW()}" height="${VH()}">` + [1, 2, 3].map(r => { const [x] = at(c, r), ex = tx + (x - tx) * spread;
+    return `<path d="M ${x} ${edge - d * 4} C ${x} ${edge + (ty - edge) * .55}, ${ex} ${ty - d * 14}, ${ex} ${ty}" fill="none" stroke="#5a4a3b" stroke-width="4" stroke-linecap="round"/>`; }).join('') + `</svg>`; };
+
+// Each proposal draws one side's den; d = +1 below the board (yours), -1 above (theirs). Measured from the paintings: see notes.md.
+const PROPS = [
+  { key: 'hoard', label: 'Hoard', draw: hoard },
+  { key: 'larder', label: 'Larder', draw: larder },
+  { key: 'nest', label: 'Nest', draw: nest },
+  { key: 'light', label: 'Light', draw: light },
+];
+
+// 1. Hoard: the food lies in the burrow's mouth and lights the cave; the count on it, next turn's income on a smaller orb at its shoulder.
+const HO = { src: { A: 'hoard/up.png', B: 'hoard/down.png' }, aspect: { A: .702, B: .611 }, mouthX: .496, floor: { A: .156, B: .824 }, mid: { A: .353, B: .6 } };
+function hoard(side, S) {
+  const d = side === 'A' ? 1 : -1, edge = side === 'A' ? TOP() + 4 * H : TOP(), cx = CX(), [n, inc] = S.food[side], lit = S.ring && side === 'B';
+  const IW = 2.8 * W, IH = IW * HO.aspect[side], my = edge + d * 20;                     // the mouth's floor, toward the board
+  const iy = my - HO.floor[side] * IH, ix = cx - HO.mouthX * IW;
+  const oy = iy + HO.mid[side] * IH, OD = 58;                                 // the orb sits inside the mouth
+  let s = trails(side, cx, my) + img(HO.src[side], ix, iy, IW, IH, lit);
+  if (n > 0) s += `<div class="glow" style="left:${cx - 80}px;top:${oy - 62}px;width:160px;height:124px;opacity:${.55 + .45 * Math.min(1, n / 30)}"></div>`;
+  s += orb(cx, oy, OD, n, n ? '' : 'none', 27);
+  if (inc) s += orb(cx + OD * .42, oy + OD * .38, 26, '+' + inc, 'inc', 13);
+  const ly = my + d * IH * .45;
+  return s + leader(side, cx - IW / 2 - 40, ly) + pips(side === 'A' ? 2 : 3, cx + IW / 2 + 14, ly);
+}
+
+// 2. Larder: a ridge with six pits of five, the food in them one orb each up to the 30 that wins; next turn's income as ghosts in the next places; the count on the keystone over the mouth.
+const PX = [.119, .241, .365, .613, .738, .86];
+const LA = { src: { A: 'larder/up.png', B: 'larder/down.png' }, aspect: { A: .342, B: .325 }, mouthX: .5, floor: { A: .29, B: .77 }, key: { A: .66, B: .34 },
+  pits: { A: PX.map(x => [x, .486]), B: PX.map(x => [x, .355]) }, pitR: .036 };
+function larder(side, S) {
+  const d = side === 'A' ? 1 : -1, edge = side === 'A' ? TOP() + 4 * H : TOP(), cx = CX(), [n, inc] = S.food[side], lit = S.ring && side === 'B';
+  const IW = 5.2 * W, IH = IW * LA.aspect[side], my = edge + d * 26;
+  const iy = my - LA.floor[side] * IH, ix = cx - LA.mouthX * IW;
+  let s = trails(side, cx, my, .22) + img(LA.src[side], ix, iy, IW, IH, lit);
+  // five places in each pit: a quincunx
+  const Q = [[-.5, -.5], [.5, -.5], [0, 0], [-.5, .5], [.5, .5]], R = LA.pitR * IW, sd = R * .62;
+  LA.pits[side].forEach(([px, py], i) => { const x = ix + px * IW, y = iy + py * IH;
+    Q.forEach(([qx, qy], j) => { const k = i * 5 + j, cls = k < n ? '' : k < n + inc ? ' ghost' : null;
+      if (cls !== null) s += `<i class="seed${cls}" style="left:${x + qx * R * 1.05 - sd/2}px;top:${y + qy * R * 1.05 - sd/2}px;width:${sd}px;height:${sd}px"></i>`; }); });
+  const ky = iy + LA.key[side] * IH;
+  s += orb(cx, ky, 44, n, n ? '' : 'none', 21);
+  const ly = my + d * IH * .5;
+  return s + leader(side, cx - IW / 2 - 40, ly) + pips(side === 'A' ? 2 : 3, cx + IW / 2 + 10, ly);
+}
+
+// 3. Nest: a ring of stones around a hollow, the food lying in it; the income as unripe orbs waiting on the rim.
+const NE = { src: 'nest/nest.png', hollow: .285, hx: .516, hy: .524 };
+function nest(side, S) {
+  const d = side === 'A' ? 1 : -1, edge = side === 'A' ? TOP() + 4 * H : TOP(), cx = CX(), [n, inc] = S.food[side], lit = S.ring && side === 'B';
+  const D = 1.62 * W, cy = edge + d * (D / 2 + 12);
+  const ix = cx - NE.hx * D, iy = cy - NE.hy * D;
+  let s = trails(side, cx, cy - d * D * NE.hollow, .2) + img(NE.src, ix, iy, D, D, lit);
+  if (n > 0) s += `<div class="glow" style="left:${cx - 70}px;top:${cy - 70}px;width:140px;height:140px;opacity:${.5 + .5 * Math.min(1, n / 30)}"></div>`;
+  s += orb(cx, cy, 54, n, n ? '' : 'none', 26);
+  // the income: small orbs set on the hollow's far rim
+  const rr = D * NE.hollow + 3;
+  for (let i = 0; i < inc; i++) { const a = (i - (inc - 1) / 2) * 30 * Math.PI / 180, ax = cx + rr * Math.sin(a), ay = cy + d * rr * Math.cos(a);   // around the rim's far point
+    s += `<i class="seed ghost" style="left:${ax - 9}px;top:${ay - 9}px;width:18px;height:18px"></i>`; }
+  return s + leader(side, cx - D / 2 - 56, cy) + pips(side === 'A' ? 2 : 3, cx + D / 2 + 26, cy);
+}
+
+// 4. Light (Martin's idea, 2026-11-22): the den is its food, a floating ball of light; its area grows with the food (diameter by the
+// square root), so the race reads by size; it breathes slowly; a thin team rim like the pieces' frames; next turn's size as a faint ring.
+const NUMS = {"0": "<path d=\"M-0.2187 -0.21L-0.2187 -0.21A0.22 0.22 0 0 1 0.0013 -0.43A0.22 0.22 0 0 1 0.2213 -0.21L0.2213 0.21L0.2213 0.21A0.22 0.22 0 0 1 0.0013 0.43A0.22 0.22 0 0 1 -0.2187 0.21Z\" stroke-width=\"0.14\"/>", "1": "<path d=\"M-0.1986 -0.1259L0.1054 -0.43L0.1054 0.43\" stroke-width=\"0.14\"/>", "2": "<path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/>", "3": "<path d=\"M-0.2354 -0.2885A0.22 0.215 0 0 1 0.1296 -0.3644A0.22 0.215 0 0 1 0.0393 -0.0105L-0.0375 0M-0.0375 0L0.0393 0.0105L0.0393 0.0105A0.22 0.215 0 0 1 0.1296 0.3644A0.22 0.215 0 0 1 -0.2354 0.2885\" stroke-width=\"0.14\"/>", "4": "<path d=\"M-0.0217 -0.43L-0.2568 0.1376L0.2712 0.1376M0.1234 -0.0258L0.1234 0.43\" stroke-width=\"0.14\"/>", "5": "<path d=\"M0.1897 -0.43L-0.1812 -0.43L-0.1812 -0.0104L-0.1683 -0.0104L-0.1683 -0.0104A0.22 0.258 0 0 1 0.2065 0.1945A0.22 0.258 0 0 1 -0.1929 0.32\" stroke-width=\"0.14\"/>", "6": "<path d=\"M0.2351 0.2064A0.22 0.2236 0 0 1 -0.0949 0.4A0.22 0.2236 0 0 1 -0.0949 0.0128A0.22 0.2236 0 0 1 0.2351 0.2064M-0.2049 0.2064L-0.2049 -0.21L-0.2049 -0.21A0.22 0.22 0 0 1 0.2057 -0.32\" stroke-width=\"0.14\"/>", "7": "<path d=\"M-0.2528 -0.43L0.1872 -0.43L-0.0856 0.43M-0.1747 0.0172L0.2301 0.0172\" stroke-width=\"0.14\"/>", "8": "<path d=\"M0.198 -0.2287A0.198 0.2013 0 0 1 -0.099 -0.0544A0.198 0.2013 0 0 1 -0.099 -0.403A0.198 0.2013 0 0 1 0.198 -0.2287M0.22 0.2013L0.22 0.2013A0.22 0.2287 0 0 1 -0.11 0.3994A0.22 0.2287 0 0 1 -0.11 0.0032A0.22 0.2287 0 0 1 0.22 0.2013\" stroke-width=\"0.14\"/>", "9": "<path d=\"M0.2049 -0.2064A0.22 0.2236 0 0 1 -0.1251 -0.0128A0.22 0.2236 0 0 1 -0.1251 -0.4A0.22 0.2236 0 0 1 0.2049 -0.2064M0.2049 -0.2064L0.2049 0.21L0.2049 0.21A0.22 0.22 0 0 1 -0.2056 0.32\" stroke-width=\"0.14\"/>", "10": "<path d=\"M-0.5205 -0.1209L-0.2286 -0.4128L-0.2286 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.0242 -0.2016L0.0242 -0.2016A0.2112 0.2112 0 0 1 0.2354 -0.4128A0.2112 0.2112 0 0 1 0.4466 -0.2016L0.4466 0.2016L0.4466 0.2016A0.2112 0.2112 0 0 1 0.2354 0.4128A0.2112 0.2112 0 0 1 0.0242 0.2016Z\" stroke-width=\"0.1344\"/>", "11": "<path d=\"M-0.4355 -0.1209L-0.1436 -0.4128L-0.1436 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.0541 -0.1209L0.346 -0.4128L0.346 0.4128\" stroke-width=\"0.1344\"/>", "12": "<path d=\"M-0.5165 -0.1209L-0.2246 -0.4128L-0.2246 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.0139 -0.194A0.2112 0.2188 0 0 1 0.2969 -0.3998A0.2112 0.2188 0 0 1 0.3875 -0.0541L0.0139 0.4128L0.4574 0.4128\" stroke-width=\"0.1344\"/>", "13": "<path d=\"M-0.5118 -0.1209L-0.2199 -0.4128L-0.2199 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.0169 -0.277A0.2112 0.2064 0 0 1 0.3673 -0.3498A0.2112 0.2064 0 0 1 0.2806 -0.0101L0.2069 0M0.2069 0L0.2806 0.0101L0.2806 0.0101A0.2112 0.2064 0 0 1 0.3673 0.3498A0.2112 0.2064 0 0 1 0.0169 0.277\" stroke-width=\"0.1344\"/>", "14": "<path d=\"M-0.5064 -0.1209L-0.2145 -0.4128L-0.2145 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.217 -0.4128L-0.0087 0.1321L0.4982 0.1321M0.3562 -0.0248L0.3562 0.4128\" stroke-width=\"0.1344\"/>", "15": "<path d=\"M-0.4901 -0.1209L-0.1982 -0.4128L-0.1982 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.4122 -0.4128L0.0561 -0.4128L0.0561 -0.01L0.0685 -0.01L0.0685 -0.01A0.2112 0.2477 0 0 1 0.4282 0.1867A0.2112 0.2477 0 0 1 0.0448 0.3072\" stroke-width=\"0.1344\"/>", "16": "<path d=\"M-0.5126 -0.1209L-0.2207 -0.4128L-0.2207 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.4546 0.1981A0.2112 0.2147 0 0 1 0.1378 0.384A0.2112 0.2147 0 0 1 0.1378 0.0122A0.2112 0.2147 0 0 1 0.4546 0.1981M0.0322 0.1981L0.0322 -0.2016L0.0322 -0.2016A0.2112 0.2112 0 0 1 0.4263 -0.3072\" stroke-width=\"0.1344\"/>", "17": "<path d=\"M-0.4991 -0.1209L-0.2072 -0.4128L-0.2072 0.4128\" stroke-width=\"0.1344\"/><path d=\"M-0.012 -0.4128L0.4104 -0.4128L0.1485 0.4128M0.063 0.0165L0.4516 0.0165\" stroke-width=\"0.1344\"/>", "18": "<path d=\"M-0.5173 -0.1209L-0.2254 -0.4128L-0.2254 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.4144 -0.2196A0.1901 0.1932 0 0 1 0.1293 -0.0522A0.1901 0.1932 0 0 1 0.1293 -0.3869A0.1901 0.1932 0 0 1 0.4144 -0.2196M0.4355 0.1932L0.4355 0.1932A0.2112 0.2196 0 0 1 0.1187 0.3834A0.2112 0.2196 0 0 1 0.1187 0.0031A0.2112 0.2196 0 0 1 0.4355 0.1932\" stroke-width=\"0.1344\"/>", "19": "<path d=\"M-0.5227 -0.1209L-0.2308 -0.4128L-0.2308 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.4301 -0.1981A0.2112 0.2147 0 0 1 0.1133 -0.0122A0.2112 0.2147 0 0 1 0.1133 -0.384A0.2112 0.2147 0 0 1 0.4301 -0.1981M0.4301 -0.1981L0.4301 0.2016L0.4301 0.2016A0.2112 0.2112 0 0 1 0.036 0.3072\" stroke-width=\"0.1344\"/>", "20": "<path d=\"M-0.5473 -0.194A0.2112 0.2188 0 0 1 -0.2643 -0.3998A0.2112 0.2188 0 0 1 -0.1737 -0.0541L-0.5473 0.4128L-0.1037 0.4128\" stroke-width=\"0.1344\"/><path d=\"M0.1055 -0.2016L0.1055 -0.2016A0.2112 0.2112 0 0 1 0.3167 -0.4128A0.2112 0.2112 0 0 1 0.5279 -0.2016L0.5279 0.2016L0.5279 0.2016A0.2112 0.2112 0 0 1 0.3167 0.4128A0.2112 0.2112 0 0 1 0.1055 0.2016Z\" stroke-width=\"0.1344\"/>", "21": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M-0.1986 -0.1259L0.1054 -0.43L0.1054 0.43\" stroke-width=\"0.14\"/></g>", "22": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g>", "23": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M-0.2354 -0.2885A0.22 0.215 0 0 1 0.1296 -0.3644A0.22 0.215 0 0 1 0.0393 -0.0105L-0.0375 0M-0.0375 0L0.0393 0.0105L0.0393 0.0105A0.22 0.215 0 0 1 0.1296 0.3644A0.22 0.215 0 0 1 -0.2354 0.2885\" stroke-width=\"0.14\"/></g>", "24": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M-0.0217 -0.43L-0.2568 0.1376L0.2712 0.1376M0.1234 -0.0258L0.1234 0.43\" stroke-width=\"0.14\"/></g>", "25": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M0.1897 -0.43L-0.1812 -0.43L-0.1812 -0.0104L-0.1683 -0.0104L-0.1683 -0.0104A0.22 0.258 0 0 1 0.2065 0.1945A0.22 0.258 0 0 1 -0.1929 0.32\" stroke-width=\"0.14\"/></g>", "26": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M0.2351 0.2064A0.22 0.2236 0 0 1 -0.0949 0.4A0.22 0.2236 0 0 1 -0.0949 0.0128A0.22 0.2236 0 0 1 0.2351 0.2064M-0.2049 0.2064L-0.2049 -0.21L-0.2049 -0.21A0.22 0.22 0 0 1 0.2057 -0.32\" stroke-width=\"0.14\"/></g>", "27": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M-0.2528 -0.43L0.1872 -0.43L-0.0856 0.43M-0.1747 0.0172L0.2301 0.0172\" stroke-width=\"0.14\"/></g>", "28": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M0.198 -0.2287A0.198 0.2013 0 0 1 -0.099 -0.0544A0.198 0.2013 0 0 1 -0.099 -0.403A0.198 0.2013 0 0 1 0.198 -0.2287M0.22 0.2013L0.22 0.2013A0.22 0.2287 0 0 1 -0.11 0.3994A0.22 0.2287 0 0 1 -0.11 0.0032A0.22 0.2287 0 0 1 0.22 0.2013\" stroke-width=\"0.14\"/></g>", "29": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M0.2049 -0.2064A0.22 0.2236 0 0 1 -0.1251 -0.0128A0.22 0.2236 0 0 1 -0.1251 -0.4A0.22 0.2236 0 0 1 0.2049 -0.2064M0.2049 -0.2064L0.2049 0.21L0.2049 0.21A0.22 0.22 0 0 1 -0.2056 0.32\" stroke-width=\"0.14\"/></g>", "30": "<g transform=\"translate(-0.325 0) scale(.96)\"><path d=\"M-0.2354 -0.2885A0.22 0.215 0 0 1 0.1296 -0.3644A0.22 0.215 0 0 1 0.0393 -0.0105L-0.0375 0M-0.0375 0L0.0393 0.0105L0.0393 0.0105A0.22 0.215 0 0 1 0.1296 0.3644A0.22 0.215 0 0 1 -0.2354 0.2885\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.3155 0) scale(.96)\"><path d=\"M-0.2187 -0.21L-0.2187 -0.21A0.22 0.22 0 0 1 0.0013 -0.43A0.22 0.22 0 0 1 0.2213 -0.21L0.2213 0.21L0.2213 0.21A0.22 0.22 0 0 1 0.0013 0.43A0.22 0.22 0 0 1 -0.2187 0.21Z\" stroke-width=\"0.14\"/></g>", "+1": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M-0.1986 -0.1259L0.1054 -0.43L0.1054 0.43\" stroke-width=\"0.14\"/></g>", "+2": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M-0.2316 -0.2021A0.22 0.2279 0 0 1 0.0632 -0.4164A0.22 0.2279 0 0 1 0.1575 -0.0564L-0.2316 0.43L0.2304 0.43\" stroke-width=\"0.14\"/></g>", "+3": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M-0.2354 -0.2885A0.22 0.215 0 0 1 0.1296 -0.3644A0.22 0.215 0 0 1 0.0393 -0.0105L-0.0375 0M-0.0375 0L0.0393 0.0105L0.0393 0.0105A0.22 0.215 0 0 1 0.1296 0.3644A0.22 0.215 0 0 1 -0.2354 0.2885\" stroke-width=\"0.14\"/></g>", "+4": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M-0.0217 -0.43L-0.2568 0.1376L0.2712 0.1376M0.1234 -0.0258L0.1234 0.43\" stroke-width=\"0.14\"/></g>", "+5": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M0.1897 -0.43L-0.1812 -0.43L-0.1812 -0.0104L-0.1683 -0.0104L-0.1683 -0.0104A0.22 0.258 0 0 1 0.2065 0.1945A0.22 0.258 0 0 1 -0.1929 0.32\" stroke-width=\"0.14\"/></g>", "+6": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M0.2351 0.2064A0.22 0.2236 0 0 1 -0.0949 0.4A0.22 0.2236 0 0 1 -0.0949 0.0128A0.22 0.2236 0 0 1 0.2351 0.2064M-0.2049 0.2064L-0.2049 -0.21L-0.2049 -0.21A0.22 0.22 0 0 1 0.2057 -0.32\" stroke-width=\"0.14\"/></g>", "+7": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M-0.2528 -0.43L0.1872 -0.43L-0.0856 0.43M-0.1747 0.0172L0.2301 0.0172\" stroke-width=\"0.14\"/></g>", "+8": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M0.198 -0.2287A0.198 0.2013 0 0 1 -0.099 -0.0544A0.198 0.2013 0 0 1 -0.099 -0.403A0.198 0.2013 0 0 1 0.198 -0.2287M0.22 0.2013L0.22 0.2013A0.22 0.2287 0 0 1 -0.11 0.3994A0.22 0.2287 0 0 1 -0.11 0.0032A0.22 0.2287 0 0 1 0.22 0.2013\" stroke-width=\"0.14\"/></g>", "+9": "<g transform=\"translate(-0.3 0) scale(.8)\"><path d=\"M-0.2 0L0.2 0M0 -0.2L0 0.2\" stroke-width=\"0.14\"/></g><g transform=\"translate(0.27 0) scale(.96)\"><path d=\"M0.2049 -0.2064A0.22 0.2236 0 0 1 -0.1251 -0.0128A0.22 0.2236 0 0 1 -0.1251 -0.4A0.22 0.2236 0 0 1 0.2049 -0.2064M0.2049 -0.2064L0.2049 0.21L0.2049 0.21A0.22 0.22 0 0 1 -0.2056 0.32\" stroke-width=\"0.14\"/></g>"};
+// a number in the board's numerals (static/hex/num), inked: SVG 1.2 units tall, a digit 1 unit
+const numeral = (k, h, ink) => `<svg class="nm" viewBox="-1 -0.6 2 1.2" style="height:${h}px"><g fill="none" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">${NUMS[k]}</g></svg>`;
+const LD = n => 34 + 76 * Math.sqrt(Math.min(n, 30) / 30);
+function light(side, S) {
+  const d = side === 'A' ? 1 : -1, edge = side === 'A' ? TOP() + 4 * H : TOP(), cx = CX(), [n, inc] = S.food[side], lit = S.ring && side === 'B';
+  const cy = edge + d * (side === 'A' ? 138 : 70), D = LD(n), team = side === 'A' ? '#6f8fb8' : '#b0574a', lift = D / 2 + 8;
+  let s = trails(side, cx, cy - d * D * .42, .18);
+  s += `<div class="lball${n ? '' : ' none'}${lit ? ' lit' : ''}" style="left:${cx}px;top:${cy}px;--d:${D}px;--lift:${lift}px;--team:${team}">`
+    + `<div class="up"><i class="pool"></i><i class="shadow"></i><div class="float"><i class="halo"></i><i class="core"></i><i class="spec"></i>`
+    + `<b>${numeral(Math.min(n, 30), Math.max(18, D * .36), n ? '#3b1702' : '#f2a65a')}</b>` + (inc ? `<em>${numeral('+' + inc, Math.max(11, D * .15), n ? '#6b3608' : '#f2a65a')}</em>` : '') + `</div></div></div>`;
+  return s + leader(side, cx - 170, cy) + pips(side === 'A' ? 2 : 3, cx + 120, cy);
+}
+
+let si = 0, pi = 0;
+function draw() {
+  const S = STATES[si], P = PROPS[pi];
+  let h = '';
+  for (let c = 1; c <= 5; c++) for (let r = 1; r <= ROWS[c - 1]; r++) { const [x, y] = at(c, r), k = `${c},${r}`, u = UNITS[k];
+    h += `<div class="abs tile${S.ring && LEGAL.includes(k) ? ' ring' : ''}" style="left:${x - W/2}px;top:${y - H/2}px;width:${W}px;height:${H}px"></div>`;
+    if (u) h += unit(u[0], u[1], u[2], x, y); }
+  h += P.draw('A', S) + P.draw('B', S);
+  const [ox, oy] = [CX(), TOP() + H / 2 + 2 * .75 * H];
+  stage.innerHTML = `<div id="tilt" style="transform-origin:${ox}px ${oy}px;transform:perspective(1400px) rotateX(40deg)">${h}</div>`;
+  document.querySelectorAll('#rail button').forEach(b => b.classList.toggle('on', b.dataset.p ? b.dataset.p == pi : b.dataset.s == si));
+  location.hash = `${P.key}/${S.key}`;
+}
+const rail = document.getElementById('rail');
+rail.innerHTML = PROPS.map((p, i) => `<button data-p="${i}"><span class="k">${i + 1}</span>${p.label}</button>`).join('') + '<span class="sep"></span>'
+  + STATES.map((s, i) => `<button data-s="${i}"><span class="k">${'qwer'[i]}</span>${s.label}</button>`).join('');
+rail.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p) pi = +b.dataset.p; else si = +b.dataset.s; draw(); };
+addEventListener('keydown', e => { const q = 'qwer'.indexOf(e.key), p = '1234'.indexOf(e.key); if (q >= 0) si = q; else if (p >= 0) pi = p; else return; draw(); });
+{ const [p, s] = location.hash.slice(1).split('/'); const a = PROPS.findIndex(x => x.key === p), b = STATES.findIndex(x => x.key === s); if (a >= 0) pi = a; if (b >= 0) si = b; }
+addEventListener('resize', draw); draw();
+</script>
+</body></html>

@@ -19,7 +19,7 @@ for (let g = 0; g < 20; g++) {
 }
 console.log('engine: 20 full games through act/isLegal');
 
-const PUP = '/Users/martin/Work/fun/animal-kingdom/game/animal_kingdom/web/test/node_modules/puppeteer-core';
+const PUP = '/Users/martin/Work/fun/mana-game/animal_kingdom/web/test/node_modules/puppeteer-core';
 const CH = process.env.HOME + '/.cache/puppeteer/chrome';
 const puppeteer = createRequire(import.meta.url)(PUP);
 const ver = readdirSync(CH).sort().pop();

@@ -1,0 +1,119 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Den, round 2: the face</title>
+<link rel="stylesheet" href="../_context/tokens.css">
+<style>
+  html, body { margin: 0; background: var(--screen-bg); color: var(--ink); font-family: var(--font-ui); overflow: hidden; }
+  .rail { position: fixed; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 6px; white-space: nowrap; padding: 0 12px; z-index: 50; background: #17191d; }
+  .rail button { font: 600 14px var(--font-ui); color: #cfc8bb; background: #2a2d33; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .rail button.on { background: #efe6d4; color: #1b1c1f; }
+  .rail .sep { width: 1px; height: 22px; background: #3a3f48; margin: 0 8px; }
+  .rail .k { opacity: .5; font-weight: 400; margin-right: 4px; }
+  #stage { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; }
+  .abs { position: absolute; }
+  .tile { z-index: 2; background: url(/static/hex/slot.webp) center / 94% 94% no-repeat; filter: brightness(.86) saturate(.85); }
+  .ring::after { content: ''; position: absolute; inset: 0; background: var(--act); z-index: 6;
+    clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 5.5% 28%, 5.5% 72%, 50% 94%, 94.5% 72%, 94.5% 28%, 50% 6%); }
+  .piece { z-index: 3; }
+  .piece .base { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .piece .fig { position: absolute; left: 14%; top: 6%; width: 72%; height: 72%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+  .piece .num { position: absolute; left: 39%; bottom: 3%; width: 22%; height: 18%; object-fit: contain; }
+  .pip { position: relative; width: 14px; height: 16px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #4a4f58; }
+  .pip.full { background: #f2c94c; }
+  .fdot { display: block; flex: none; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #fff4cf 0, #ffbe5c 30%, #f2841f 62%, #c95a0e 100%);
+    box-shadow: 0 0 6px 2px rgba(255,150,40,.65), 0 0 16px 4px rgba(255,120,20,.3); }
+  .food { display: flex; align-items: center; justify-content: center; gap: 7px; z-index: 7; pointer-events: none; }
+  .food b { font: 600 var(--fs, 40px)/1 var(--font-num); color: var(--food-num); }
+  .food i { font: 700 15px var(--font-ui); color: var(--income); font-style: normal; align-self: flex-end; margin-bottom: 2px; }
+  /* the hero power: a placeholder token, its cost on a gold crystal */
+  .power { z-index: 3; background: url(/static/hex/den_a.webp) center / 100% 100% no-repeat; filter: brightness(.8); }
+  .power.B { background-image: url(/static/hex/den_b.webp); }
+  .power .cost { position: absolute; left: -8%; top: -4%; width: 42%; height: 42%; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #f2c94c;
+    display: grid; place-items: center; font: 700 15px var(--font-ui); color: #1a1408; }
+</style></head>
+<body>
+<div class="rail" id="rail"></div>
+<div id="stage"></div>
+<script>
+// Round 2: the den is the face. Locked: the board a perfect hexagon of hexagons; each side's face (its leader token) centred
+// just past its base row; the hero power beside the face; the mana pips. Free: how the face carries the food.
+const W = 84, H = W * 624 / 540, ROWS = [3, 4, 5, 4, 3], FW = 1.3 * W, FH = FW * 624 / 540, GAP = 8, PW = .56 * W;
+const stage = document.getElementById('stage');
+const VW = () => stage.clientWidth, VH = () => stage.clientHeight;
+const CX = () => VW() / 2, TOP = () => (VH() - 4 * H) / 2;
+const at = (c, r) => [CX() + (r - 1 - (ROWS[c - 1] - 1) / 2) * W, TOP() + H / 2 + (5 - c) * .75 * H];
+const UNITS = {
+  '1,2': ['A', 'hungry_2', 2], '2,1': ['A', 'mama_spore', 2], '3,1': ['A', 'double_raid_2', 3], '4,1': ['A', 'hungry_3', 4], '5,1': ['A', 'raider_legend', 5],
+  '5,3': ['B', 'hungry_1', 1], '4,4': ['B', 'duplicating_spore', 3], '3,5': ['B', 'hungry_4', 6],
+};
+const LEGAL = ['1,1', '1,3', '2,2', '3,2', '4,2', '5,2', '2,3'];
+const STATES = [
+  { key: 'neutral', label: 'Neutral', food: { A: [22, 2], B: [9, 1] } },
+  { key: 'target', label: 'Card selected', food: { A: [22, 2], B: [9, 1] }, ring: true },
+  { key: 'endgame', label: 'Endgame', food: { A: [28, 3], B: [2, 0] } },
+  { key: 'empty', label: 'Empty', food: { A: [26, 3], B: [0, 0] } },
+];
+const FIG = { A: 'warlord_legend', B: 'assassin_legend' };
+const tok = (owner, fig, x, y, w, extra = '', cls = '') => { const h = w * 624 / 540;
+  return `<div class="abs piece ${cls}" style="left:${x - w/2}px;top:${y - h/2}px;width:${w}px;height:${h}px"><img class="base" src="/static/hex/token_${owner.toLowerCase()}.webp"><img class="fig" src="/static/hex/fig/${fig}.webp">${extra}</div>`; };
+const unit = (owner, fig, n, x, y) => tok(owner, fig, x, y, W, `<img class="num" src="/static/hex/num/${n}.svg">`);
+const foodRow = (f, fs = 40) => `<i class="fdot" style="width:${fs*.42}px;height:${fs*.42}px"></i><b>${f[0]}</b><i>+${f[1]}</i>`;
+const pips = (n, x, y) => `<div class="abs" style="left:${x}px;top:${y - 8}px;display:flex;gap:3px">${Array.from({length: 10}, (_, i) => `<div class="pip${i < n ? ' full' : ''}"></div>`).join('')}</div>`;
+const power = (side, x, y) => { const h = PW * 624 / 540; return `<div class="abs power ${side}" style="left:${x - PW/2}px;top:${y - h/2}px;width:${PW}px;height:${h}px"><div class="cost">2</div></div>`; };
+
+// where each side's face stands: centred, its near tip GAP past the middle base tile's far tip
+const faceAt = side => { const [x, y] = side === 'A' ? at(1, 2) : at(5, 2), d = side === 'A' ? 1 : -1; return [x, y + d * (H / 2 + GAP + FH / 2)]; };
+
+// Each variant returns the face html for one side, plus where the power and pips go.
+const VARIANTS = [
+  { key: 'drawer', label: 'On the drawer', note: 'The count sits in the token\'s drawer, where a piece carries its strength: the face is a piece whose number is its food.',
+    draw(side, f, lit) { const [x, y] = faceAt(side);
+      const n = `<div class="food${f[0] === 0 ? ' zero' : ''}" style="position:absolute;left:0;right:0;bottom:6%;height:17%;--fs:25px;gap:3px"><b style="text-shadow:0 1px 3px #000, 0 0 6px #000">${f[0]}</b><i style="font-size:13px;margin-bottom:3px;text-shadow:0 1px 2px #000">+${f[1]}</i></div>`;
+      // the drawer: the figure lifts to leave the count room, as a piece's strength has
+
+      return { html: tok(side, FIG[side], x, y, FW, n, lit ? 'ring' : ''), right: x + FW/2 + 12 }; } },
+  { key: 'gem', label: 'Food gem', note: 'A large food orb on the token\'s lower corner with the count on it, as Hearthstone\'s health gem sits on the hero portrait.',
+    draw(side, f, lit) { const [x, y] = faceAt(side), g = 50;
+      const gem = `<div class="abs" style="right:-10%;bottom:4%;width:${g}px;height:${g}px;border-radius:50%;z-index:7;display:grid;place-items:center;background:radial-gradient(circle at 42% 36%, #ffd98a 0, #f59a2e 45%, #b9520c 100%);box-shadow:0 0 0 3px #1f2228, 0 0 12px 2px rgba(255,140,30,.45)">
+        <b style="font:600 24px/1 var(--font-num);color:#fff;text-shadow:0 1px 2px rgba(60,20,0,.9)">${f[0]}</b></div>`
+        + `<div class="abs" style="right:calc(-10% - 34px);bottom:calc(4% + 16px);z-index:8;font:700 14px var(--font-ui);color:var(--income)">+${f[1]}</div>`;
+      return { html: tok(side, FIG[side], x, y, FW, gem, lit ? 'ring' : ''), right: x + FW/2 + 36 }; } },
+  { key: 'band', label: 'Band past the face', note: 'A dark band across the face\'s far tip, holding the dot, count and income: a nameplate the food is written on.',
+    draw(side, f, lit) { const [x, y] = faceAt(side), d = side === 'A' ? 1 : -1, bw = 118, bh = 40, by = y + d * (FH / 2 - 6);
+      const band = `<div class="abs food${f[0] === 0 ? ' zero' : ''}" style="left:${x - bw/2}px;top:${by - bh/2}px;width:${bw}px;height:${bh}px;--fs:28px;border-radius:9px;background:linear-gradient(#26292f,#16181c);border:2px solid ${side === 'A' ? 'var(--den-rim-A)' : 'var(--den-rim-B)'};box-sizing:border-box">${foodRow(f, 28)}</div>`;
+      return { html: tok(side, FIG[side], x, y - d * 6, FW, '', lit ? 'ring' : '') + band, right: x + FW/2 + 12 }; } },
+  { key: 'hollow', label: 'Standing in a hollow', note: 'The face stands in a dark hollow of its own, apart from the board, the food beside it in the hollow (what was left of the pit).',
+    draw(side, f, lit) { const [x, y] = faceAt(side), hh = FH + 12, fw = 120, hw = FW + fw + 20;
+      // the face stays centred on the board; the hollow runs on to its right, holding the food
+      const hol = `<div class="abs" style="left:${x - FW/2 - 10}px;top:${y - hh/2}px;width:${hw}px;height:${hh}px;border-radius:18px;background:radial-gradient(ellipse at 50% 45%, #2b2e35, #16181c 80%);border:3px solid ${side === 'A' ? 'var(--den-rim-A)' : 'var(--den-rim-B)'};box-sizing:border-box;z-index:1"></div>`;
+      const fd = `<div class="abs food${f[0] === 0 ? ' zero' : ''}" style="left:${x + FW/2}px;top:${y - 30}px;width:${fw}px;height:60px;--fs:40px">${foodRow(f)}</div>`;
+      return { html: hol + tok(side, FIG[side], x, y, FW * .9, '', lit ? 'ring' : '') + fd, right: x - FW/2 - 10 + hw + 14 }; } },
+  { key: 'beside', label: 'Count beside', note: 'The count big beside the face, opposite the power, nothing around it: the face and its number, side by side.',
+    draw(side, f, lit) { const [x, y] = faceAt(side);
+      const fd = `<div class="abs food${f[0] === 0 ? ' zero' : ''}" style="left:${x - FW/2 - 150}px;top:${y - 30}px;width:140px;height:60px;justify-content:flex-end;--fs:44px">${foodRow(f, 44)}</div>`;
+      return { html: tok(side, FIG[side], x, y, FW, '', lit ? 'ring' : '') + fd, right: x + FW/2 + 12 }; } },
+];
+
+let vi = 0, si = 0;
+function draw() {
+  const V = VARIANTS[vi], S = STATES[si];
+  let h = '';
+  for (let c = 1; c <= 5; c++) for (let r = 1; r <= ROWS[c - 1]; r++) { const [x, y] = at(c, r), k = `${c},${r}`, u = UNITS[k];
+    h += `<div class="abs tile${S.ring && LEGAL.includes(k) ? ' ring' : ''}" style="left:${x - W/2}px;top:${y - H/2}px;width:${W}px;height:${H}px"></div>`;
+    if (u) h += unit(u[0], u[1], u[2], x, y); }
+  for (const side of ['A', 'B']) {
+    const o = V.draw(side, S.food[side], S.ring && side === 'B'), [, fy] = faceAt(side);
+    h += o.html + power(side, o.right + PW/2, fy) + pips(side === 'A' ? 2 : 3, o.right + PW + 16, fy);
+  }
+  stage.innerHTML = h;
+  document.querySelectorAll('#rail button').forEach(b => b.classList.toggle('on', b.dataset.v == vi || b.dataset.s == si));
+  location.hash = `${V.key}/${S.key}`;
+}
+const rail = document.getElementById('rail');
+rail.innerHTML = VARIANTS.map((v, i) => `<button data-v="${i}"><span class="k">${i + 1}</span>${v.label}</button>`).join('') + '<span class="sep"></span>'
+  + STATES.map((s, i) => `<button data-s="${i}"><span class="k">${'qwer'[i]}</span>${s.label}</button>`).join('');
+rail.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v != null) vi = +b.dataset.v; else si = +b.dataset.s; draw(); };
+addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= VARIANTS.length) { vi = n - 1; draw(); } const q = 'qwer'.indexOf(e.key); if (q >= 0) { si = q; draw(); } });
+{ const [v, s] = location.hash.slice(1).split('/'); const a = VARIANTS.findIndex(x => x.key === v), b = STATES.findIndex(x => x.key === s); if (a >= 0) vi = a; if (b >= 0) si = b; }
+addEventListener('resize', draw); draw();
+</script>
+</body></html>

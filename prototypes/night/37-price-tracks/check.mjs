@@ -40,7 +40,7 @@ const say = (ok, msg) => { if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL '
   say(worst < 2000, `Expert at the page's settings: ${n} decisions, mean ${(tot / n).toFixed(0)} ms, slowest ${worst} ms`);
 }
 {
-  const PUP = '/Users/martin/Work/fun/animal-kingdom/game/animal_kingdom/web/test/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+  const PUP = '/Users/martin/Work/fun/mana-game/animal_kingdom/web/test/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
   const base = process.env.HOME + '/.cache/puppeteer/chrome/';
   const ver = existsSync(base) ? readdirSync(base).find(d => d.startsWith('mac_arm')) : null;
   const CHROME = ver && base + ver + '/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';

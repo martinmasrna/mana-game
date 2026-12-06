@@ -1,0 +1,47 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Tile Colours</title>
+<style>
+  /* One screenshot of the match at a time, at the game's own size when the window is as wide; under it, the switches for the tile's shape and the moment shown. */
+  :root { --bg: #12100e; --panel: #24211e; --line: #3a3530; --fg: #f0e8da; --mute: #a89c8a; --on: #3f7fc4; --on-fg: #f6faff; color-scheme: dark;
+    --ui: 'Fira Sans Condensed', 'Avenir Next Condensed', 'Helvetica Neue', Arial, sans-serif; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.3 var(--ui); }
+  .view { background: #000; }
+  .view img { display: block; width: 100%; max-width: 1512px; height: auto; aspect-ratio: 1512 / 800; margin: 0 auto; }
+  .under { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 20px; max-width: 1512px; margin: 0 auto; box-sizing: border-box; }
+  .rail { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+  .grp { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  button { font: 600 15px/1 var(--ui); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: var(--on-fg); }
+  button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .what { color: var(--mute); margin: 10px 0 0; }
+  .what b { color: var(--fg); font-weight: 600; }
+</style>
+
+<div class="view"><img id="shot" alt=""></div>
+<div class="under">
+  <div class="rail">
+    <div class="grp" id="dirs"></div>
+    <div class="grp" id="states"></div>
+  </div>
+  <p class="what" id="what"></p>
+</div>
+
+<script>
+  // the board's held tiles in three colourings, the same position: at rest, and while a card is held over a tile
+  const MODES = [['wb', 'White and black', 'Your tiles white, the opponent\'s black. Only the tiles and the region stones are changed: the food balls, lines, deck piles and button are still blue and red, and the strength numbers are still cream.'],
+    ['stone', 'Pale stone and slate', 'The same idea a step in from each end: pale grey stone for you, dark slate for the opponent.'],
+    ['now', 'Blue and red (today)', 'The game as it is.']];
+  const STATES = [['rest', 'At rest'], ['place', 'Holding a card over a tile']];
+  let m = 0, st = 0;
+  const $ = id => document.getElementById(id), src = (a, b) => `${MODES[a][0]}-${STATES[b][0]}.jpg`;
+  function draw() {
+    $('dirs').innerHTML = MODES.map(([, label], i) => `<button data-m="${i}" aria-pressed="${i === m}">${label}</button>`).join('');
+    $('states').innerHTML = STATES.map(([, label], i) => `<button data-s="${i}" aria-pressed="${i === st}">${label}</button>`).join('');
+    $('what').textContent = MODES[m][2];
+    $('shot').src = src(m, st); $('shot').alt = `${MODES[m][1]}: ${STATES[st][1]}`;
+    MODES.forEach((_, i) => { new Image().src = src(i, st); }); STATES.forEach((_, i) => { new Image().src = src(m, i); });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) m = +b.dataset.m; if (b.dataset.s) st = +b.dataset.s; draw(); });
+  draw();
+</script>

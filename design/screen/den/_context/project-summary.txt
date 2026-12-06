@@ -1,0 +1,9 @@
+What: the den on the mana board. One behind each base row (yours at the bottom, the enemy's at the top). It holds that side's food: the count (starts 15; 30 wins, 0 loses) and next turn's income (+N). Today it is a dark rounded plaque (2.1 tiles wide, 0.62 tall) floating just past the base row.
+
+What it does: the enemy den is a place you play a card onto. A card placed or moved into the enemy den, connected through one of their base tiles (or any Flight card), raids it: destroys food equal to its strength (at most what the den holds) and is spent. Raiding is the only way to make the enemy lose food; it is one of the two ways to win.
+
+The problem (Martin, 2026-11-22): "it isn't clear, like not at all, that I can place a unit there." It reads as a scoreboard readout, not a place on the board. Martin chose: the den becomes part of the board.
+
+Board: 19 pointy-top hex tiles, rows 3-4-5-4-3, your side at the bottom; the base is each side's row of 3. Tiles are painted sand hexes; pieces are hex tokens in team frames (blue you, red enemy). Legal places light with a thin cream hex outline while a card is selected. The camera may tilt the board back. Leaders sit beside their den; mana pips beside it on the other side.
+
+Real numbers to show: food 15 +0 at the start, a mid game like 22 +2 vs 9 +1, an endgame 28 +3 vs 2 +0, and 0.

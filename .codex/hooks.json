@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".venv/bin/python hooks/cards-one-path.py",
+            "commandWindows": ".venv\\Scripts\\python.exe hooks\\cards-one-path.py",
+            "timeout": 30,
+            "statusMessage": "Card data changes only through hq.py"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".venv/bin/python hooks/slow-tests-in-background.py",
+            "commandWindows": ".venv\\Scripts\\python.exe hooks\\slow-tests-in-background.py",
+            "timeout": 30,
+            "statusMessage": "Slow tests run in the background"
+          }
+        ]
+      }
+    ]
+  }
+}
